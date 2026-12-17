@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% from "macros.html" import csrf, field_input with context %}
+{% block title %}{{ res.title }} {{ '新規登録' if is_new else '編集' }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="sub"><a href="{{ url('/r/' ~ res.name) }}">{{ res.title }}</a></div><h1>{{ '新規登録' if is_new else obj ~ ' の編集' }}</h1></div></div>
+<div class="card" style="max-width:980px"><div class="card-body">
+  {% for e in errors %}<div class="alert alert-danger py-1">{{ e }}</div>{% endfor %}
+  <form method="post">{{ csrf() }}{% if back %}<input type="hidden" name="back" value="{{ back }}">{% endif %}
+    <div class="row">{% for f in fields %}{{ field_input(f, obj) }}{% endfor %}</div>
+    <div class="d-flex gap-2"><button class="btn btn-primary"><i class="bi bi-check-lg"></i> 保存</button>
+      <a class="btn btn-outline-secondary" href="{{ url(back if back else ('/r/' ~ res.name ~ ('/' ~ obj.id if not is_new else ''))) }}">キャンセル</a></div>
+  </form>
+</div></div>
+{% endblock %}

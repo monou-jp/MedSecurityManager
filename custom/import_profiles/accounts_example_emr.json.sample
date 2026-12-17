@@ -1,0 +1,14 @@
+{
+  "label": "○○電子カルテ 利用者一覧（例）",
+  "columns": {
+    "account_id": "利用者コード",
+    "display_name": "利用者名",
+    "staff_code": "職員番号",
+    "department": "所属",
+    "is_admin": "権限グループ",
+    "is_enabled": "利用区分",
+    "last_login": "最終ログイン日時"
+  },
+  "admin_values": ["システム管理", "管理者"],
+  "disabled_values": ["利用停止", "無効"]
+}

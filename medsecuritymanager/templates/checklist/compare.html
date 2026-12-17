@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% from "macros.html" import ans_badge with context %}
+{% block title %}年度比較{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="sub"><a href="{{ url('/checklist') }}">チェックリスト</a></div><h1>年度比較（{{ '事業者確認用' if kind == 'vendor' else '医療機関確認用' }}）</h1>
+  <div class="sub">各年度の最終回の回答を並べています。版が変わった年度は、項目番号で対応づけています。</div></div>
+  <div class="actions"><button class="btn btn-outline-secondary btn-sm" onclick="window.print()"><i class="bi bi-printer"></i> 印刷</button></div></div>
+<form class="d-flex gap-2 mb-3 no-print">
+  <select class="form-select form-select-sm" name="kind" style="width:auto" onchange="this.form.submit()"><option value="facility" {{ 'selected' if kind == 'facility' }}>医療機関確認用</option><option value="vendor" {{ 'selected' if kind == 'vendor' }}>事業者確認用</option></select>
+  {% if kind == 'vendor' %}<select class="form-select form-select-sm" name="vendor" style="width:auto" onchange="this.form.submit()"><option value="">事業者を選択</option>{% for v in vendors %}<option value="{{ v.id }}" {{ 'selected' if vendor and vendor.id == v.id }}>{{ v.name }}</option>{% endfor %}</select>{% endif %}
+</form>
+{% if data.years %}
+<div class="card"><div class="table-responsive"><table class="table table-sm mb-0 align-middle">
+  <thead><tr><th>番号</th><th>項目</th>{% for y in data.years %}<th class="text-center">{{ wareki_fy(y) }}<div class="small fw-normal">{{ data.rounds[y].template.edition }}</div></th>{% endfor %}</tr></thead>
+  <tbody>
+  <tr class="table-light"><td colspan="2" class="fw-semibold">充足率</td>{% for y in data.years %}<td class="text-center fw-bold">{{ data.rates[y] }}%</td>{% endfor %}</tr>
+  {% for c in data.codes %}<tr><td class="cl-code">{{ c }}</td><td class="small">{{ data.labels[c] }}</td>
+    {% for y in data.years %}{% set v = data.table.get(c, {}).get(y) %}<td class="text-center">{% if v is none %}<span class="small-muted">—</span>{% else %}{{ ans_badge(v) }}{% endif %}</td>{% endfor %}</tr>{% endfor %}
+  </tbody></table></div></div>
+{% else %}<div class="empty card">比較できる回答がありません</div>{% endif %}
+{% endblock %}

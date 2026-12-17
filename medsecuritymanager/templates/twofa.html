@@ -1,0 +1,24 @@
+{% extends "base.html" %}{% from "macros.html" import csrf with context %}
+{% block title %}二要素認証{% endblock %}
+{% block content %}
+<div class="page-head"><h1>二要素認証（TOTP）</h1><div class="sub">スマホの認証アプリで表示される6桁のコードをログイン時に入力します。外部通信は不要です。</div></div>
+<div class="card" style="max-width:640px"><div class="card-body">
+{% if user.totp_enabled %}
+  <p><span class="badge text-bg-success">有効</span> 二要素認証は設定済みです。</p>
+  <form method="post" class="d-flex gap-2" data-confirm="二要素認証を無効にしますか？">{{ csrf() }}<input type="hidden" name="action" value="disable">
+    <input type="password" class="form-control" name="password" placeholder="現在のパスワード" required style="max-width:16rem">
+    <button class="btn btn-outline-danger">無効にする</button></form>
+{% else %}
+  <ol class="small">
+    <li>認証アプリ（Google Authenticator、Microsoft Authenticator 等）を開く</li>
+    <li>QRコードを読み取る（または下のキーを手入力）</li>
+    <li>表示された6桁のコードを入力して「有効にする」</li>
+  </ol>
+  {% if qr %}<div style="width:200px">{{ qr|safe }}</div>{% endif %}
+  <div class="my-2">手入力用キー: <code class="fs-6">{{ secret }}</code></div>
+  <form method="post" class="d-flex gap-2">{{ csrf() }}<input type="hidden" name="secret" value="{{ secret }}">
+    <input class="form-control" name="code" inputmode="numeric" maxlength="6" placeholder="6桁のコード" required style="max-width:12rem">
+    <button class="btn btn-primary">有効にする</button></form>
+{% endif %}
+</div></div>
+{% endblock %}

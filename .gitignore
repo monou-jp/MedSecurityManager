@@ -1,0 +1,64 @@
+# ---- 施設ごとのデータ・設定（絶対にコミットしない）----
+/data/
+config.ini
+.env
+*.db
+*.sqlite
+*.sqlite3
+*.db-wal
+*.db-shm
+*.dump
+/backups/
+before-restore-*/
+.secret_key
+
+# CGI 設置時の実ファイル（ひな形は htaccess.sample）
+/.htaccess
+
+# CGI 用に pip install -t lib で入れた依存ライブラリ / オフライン導入用 wheel
+/lib/
+/wheels/
+
+# custom/ は施設ごとのカスタマイズ置き場。同梱のサンプルと説明だけを管理する
+custom/*
+!custom/README.txt
+!custom/*.sample
+!custom/checklists/
+custom/checklists/*
+!custom/checklists/.gitkeep
+!custom/import_profiles/
+custom/import_profiles/*
+!custom/import_profiles/*.sample
+!custom/plugins/
+custom/plugins/*
+!custom/plugins/_example_*.py
+!custom/templates/
+custom/templates/*
+!custom/templates/.gitkeep
+
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+env/
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# ---- エディタ・OS ----
+.idea/
+.vscode/
+*.swp
+*~
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---- ログ ----
+*.log

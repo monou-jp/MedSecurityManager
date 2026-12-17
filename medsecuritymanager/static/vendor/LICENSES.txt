@@ -1,0 +1,5 @@
+同梱ライブラリ（閉域網で動作させるため同梱しています）
+- Bootstrap 5.3.8  MIT License  https://getbootstrap.com/
+- Bootstrap Icons 1.13.2  MIT License  https://icons.getbootstrap.com/
+- Alpine.js 3.17.4  MIT License  https://alpinejs.dev/
+- htmx 2.0.11  Zero-Clause BSD  https://htmx.org/

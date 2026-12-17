@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{% endblock %} | {{ app_name }}</title>
+<link rel="stylesheet" href="{{ url('/static/app.css') }}">
+<style>body{background:#e9edef;font-family:"Hiragino Sans","BIZ UDPGothic","Yu Gothic UI",Meiryo,sans-serif}</style>
+{% block head %}{% endblock %}
+</head>
+<body>
+<div class="print-tools">
+  <button onclick="window.print()" style="padding:.35rem 1rem;border-radius:.4rem;border:0;background:#5eead4;color:#0b2e2b;font-weight:700;cursor:pointer">印刷 / PDF保存</button>
+  <a href="javascript:history.back()" style="color:#cfe0ea">← 戻る</a>
+  <span style="font-size:.8rem;color:#9fbccc">ブラウザの印刷で「PDFに保存」を選ぶとPDFになります（A4{% block orient %}縦{% endblock %}）</span>
+  {% block tools %}{% endblock %}
+</div>
+<div class="print-page {% block page_class %}{% endblock %}">
+{% block content %}{% endblock %}
+<div style="margin-top:6mm;font-size:8pt;color:#555;display:flex;justify-content:space-between">
+  <span>{{ facility_name }}</span><span>出力日時: {{ today|d }}　{{ app_name }}</span>
+</div>
+</div>
+</body>
+</html>

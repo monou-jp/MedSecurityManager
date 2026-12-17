@@ -1,0 +1,17 @@
+{% extends "print_base.html" %}
+{% block title %}連絡体制表{% endblock %}
+{% block content %}
+<div class="poster">
+<div style="border:3px solid #b42318;padding:3mm 4mm;margin-bottom:4mm">
+  <h1 style="color:#b42318;margin:0">サイバー攻撃・システム障害時の連絡体制表</h1>
+  <div style="font-size:11pt;margin-top:1mm">「おかしい」と思ったら：<b>①ネットワークから切り離す（電源は切らない）</b>　<b>②画面を撮影</b>　<b>③すぐ電話</b></div>
+</div>
+<div style="font-size:9pt;margin-bottom:2mm">{{ facility_name }}　医療情報システム安全管理責任者: {{ manager or '　　　　　　' }}</div>
+{% for k, label, items in grouped %}
+<h2 style="font-size:12pt;margin:3mm 0 1mm;border-left:4mm solid #17384f;padding-left:2mm">{{ label }}</h2>
+<table style="font-size:10.5pt"><tr><th style="width:30%">組織・部署</th><th style="width:22%">役割</th><th style="width:16%">氏名</th><th style="width:16%">電話</th><th>夜間・携帯／備考</th></tr>
+{% for c in items %}<tr><td>{{ c.organization or '' }}</td><td>{{ c.role or '' }}</td><td>{{ c.name or '' }}</td><td style="font-weight:700;font-size:11.5pt">{{ c.phone or '' }}</td><td style="font-size:9pt">{{ c.phone2 or '' }}{% if c.hours %} {{ c.hours }}{% endif %}{% if c.note %}<br>{{ c.note }}{% endif %}</td></tr>{% endfor %}</table>
+{% endfor %}
+<div style="font-size:8.5pt;margin-top:3mm">更新日: {{ today|d }}　※連絡先が変わったら必ず更新し、掲示を差し替えてください。</div>
+</div>
+{% endblock %}

@@ -1,0 +1,9 @@
+bottle>=0.13
+Jinja2>=3.1
+peewee>=3.17
+# 任意: 二要素認証のQRコード表示（無くても手入力キーで設定可能）
+qrcode>=7.4
+# 任意: 院内サーバでの常駐運用（python manage.py runserver で自動使用）
+waitress>=3.0
+# 任意: PostgreSQL を使う場合
+# psycopg2-binary>=2.9

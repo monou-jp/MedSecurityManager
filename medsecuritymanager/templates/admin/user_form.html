@@ -1,0 +1,30 @@
+{% extends "base.html" %}{% from "macros.html" import csrf with context %}
+{% block title %}ユーザー{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="sub"><a href="{{ url('/admin/users') }}">ユーザー・権限</a></div><h1>{{ u.username or '新規ユーザー' }}</h1></div></div>
+{% if temp %}<div class="alert alert-warning"><b>仮パスワード:</b> <code class="fs-5">{{ temp }}</code><br>この画面を閉じると再表示できません。本人に安全な方法で伝えてください。初回ログイン時に変更を求めます。</div>{% endif %}
+<div class="row g-3">
+<div class="col-lg-7"><div class="card"><div class="card-body">
+  {% for e in errors %}<div class="alert alert-danger py-1">{{ e }}</div>{% endfor %}
+  <form method="post" action="{{ url('/admin/users/' ~ u.id) if u.id else url('/admin/users/new') }}" x-data="{ role: '{{ u.role }}' }">{{ csrf() }}
+    <div class="row">
+      <div class="col-md-6 mb-3"><label class="form-label">ユーザー名</label><input class="form-control" name="username" value="{{ u.username or '' }}" required></div>
+      <div class="col-md-6 mb-3"><label class="form-label">表示名</label><input class="form-control" name="display_name" value="{{ u.display_name or '' }}"></div>
+      <div class="col-md-6 mb-3"><label class="form-label">権限</label><select class="form-select" name="role" x-model="role">{% for k, v in ROLES.items() %}<option value="{{ k }}" {{ 'selected' if u.role == k }}>{{ v }}</option>{% endfor %}</select></div>
+      <div class="col-md-6 mb-3" x-show="role === 'vendor'"><label class="form-label">所属ベンダー</label><select class="form-select" name="vendor"><option value="">—</option>{% for v in vendors %}<option value="{{ v.id }}" {{ 'selected' if u.vendor_id == v.id }}>{{ v.name }}</option>{% endfor %}</select></div>
+      <div class="col-md-6 mb-3"><label class="form-label">職員名簿との紐づけ</label><select class="form-select" name="staff"><option value="">—</option>{% for s in staff %}<option value="{{ s.id }}" {{ 'selected' if u.staff_id == s.id }}>{{ s.code or '' }} {{ s.name }}</option>{% endfor %}</select></div>
+      <div class="col-md-6 mb-3"><div class="form-check form-switch mt-4"><input class="form-check-input" type="checkbox" name="is_active" value="1" id="ia" {{ 'checked' if u.is_active }}><label class="form-check-label" for="ia">有効</label></div></div>
+    </div>
+    <button class="btn btn-primary">保存</button>{% if not u.id %}<span class="small-muted ms-2">作成すると仮パスワードを表示します</span>{% endif %}
+  </form>
+</div></div></div>
+{% if u.id %}
+<div class="col-lg-5"><div class="card"><div class="card-header">操作</div><div class="card-body d-grid gap-2">
+  {% for act, label, msg in [('reset_password','パスワードを初期化','パスワードを初期化して仮パスワードを発行しますか？'),('unlock','ロックを解除',''),('reset_2fa','二要素認証をリセット','二要素認証をリセットしますか？（スマホ紛失時など）'),('revoke_sessions','強制ログアウト','このユーザーのすべての端末のログインを無効にしますか？')] %}
+  <form method="post" action="{{ url('/admin/users/' ~ u.id ~ '/action') }}" {% if msg %}data-confirm="{{ msg }}"{% endif %}>{{ csrf() }}<input type="hidden" name="action" value="{{ act }}"><button class="btn btn-outline-secondary w-100">{{ label }}</button></form>
+  {% endfor %}
+  <div class="small-muted">最終ログイン {{ u.last_login_at|dt or '—' }}／パスワード変更 {{ u.password_changed_at|dt or '—' }}</div>
+</div></div></div>
+{% endif %}
+</div>
+{% endblock %}

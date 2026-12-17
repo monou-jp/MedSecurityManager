@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% from "macros.html" import csrf with context %}
+{% block title %}設定{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="sub"><a href="{{ url('/admin') }}">マスタ・設定</a></div><h1>設定</h1></div></div>
+<div class="card" style="max-width:860px"><div class="card-body">
+<form method="post">{{ csrf() }}
+  {% for key, label, typ in fields %}
+  <div class="mb-3"><label class="form-label small fw-semibold">{{ label }}</label>
+    <input class="form-control" name="{{ key }}" value="{{ values[key] }}" placeholder="{{ defaults.get(key, '') }}" {{ 'inputmode=numeric' if typ == 'int' }}>
+    {% if key in defaults %}<div class="form-text">空欄なら既定値（{{ defaults[key] }}）</div>{% endif %}</div>
+  {% endfor %}
+  <button class="btn btn-primary">保存</button>
+</form>
+<hr><div class="small-muted">セッション時間・パスワード長・ログイン試行回数・二要素認証の必須化・アップロード上限などは config.ini で設定します（docs/INSTALL.md 参照）。現在: パスワード {{ settings.password_min_length }}文字以上／セッション {{ settings.session_minutes }}分／試行 {{ settings.max_login_failures }}回で{{ settings.lockout_minutes }}分ロック／管理者の二要素必須 {{ 'あり' if settings.require_2fa_for_admin else 'なし' }}</div>
+</div></div>
+{% endblock %}

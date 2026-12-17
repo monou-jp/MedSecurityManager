@@ -1,0 +1,48 @@
+{% extends "base.html" %}{% from "macros.html" import csrf with context %}
+{% block title %}アカウント棚卸し{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1><i class="bi bi-people"></i> アカウント棚卸し</h1>
+  <div class="sub">各システムのアカウント一覧（CSV）を職員名簿と突き合わせ、退職者・異動者・長期未使用・共有ID・管理者権限を洗い出します（チェックリスト 2-④・2-⑤）。</div></div>
+  <div class="actions"><a class="btn btn-outline-secondary btn-sm" href="{{ url('/r/staff') }}"><i class="bi bi-person-vcard"></i> 職員名簿（{{ staff_count }}名）</a>
+    <a class="btn btn-outline-secondary btn-sm" href="{{ url('/r/systems') }}"><i class="bi bi-diagram-3"></i> システム</a></div></div>
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card mb-3"><div class="card-header">システム別の状況</div>
+      <div class="table-responsive"><table class="table table-hover mb-0 align-middle">
+        <thead><tr><th>システム</th><th>前回棚卸し</th><th>アカウント数</th><th>指摘</th><th>未是正</th><th>次回目安</th><th></th></tr></thead>
+        <tbody>{% for r in rows %}<tr>
+          <td class="fw-semibold">{{ r.system.name }}</td>
+          <td>{{ r.rev.reviewed_on|d if r.rev else '未実施' }}{% if r.rev %} <span class="badge {{ 'text-bg-success' if r.rev.status == 'closed' else 'text-bg-warning' }}">{{ '完了' if r.rev.status == 'closed' else '是正中' }}</span>{% endif %}</td>
+          <td>{{ r.imp.row_count if r.imp else '—' }}</td><td>{{ r.summary.total if r.summary else '—' }}</td>
+          <td class="{{ 'text-danger fw-bold' if r.summary and r.summary.open }}">{{ r.summary.open if r.summary else '—' }}</td>
+          <td class="{{ 'text-danger' if r.due and r.due < today }}">{{ r.due|d if r.due else '—' }}</td>
+          <td class="text-end">{% if r.rev %}<a class="btn btn-sm btn-outline-primary" href="{{ url('/accounts/reviews/' ~ r.rev.id) }}">開く</a>{% endif %}</td></tr>
+        {% else %}<tr><td colspan="7" class="empty">システムが未登録です。<a href="{{ url('/r/systems/new') }}">システムを登録</a>してください。</td></tr>{% endfor %}</tbody>
+      </table></div></div>
+    <div class="card"><div class="card-header">棚卸しの実施記録</div>
+      <ul class="list-group list-group-flush">{% for r in reviews %}
+        <li class="list-group-item d-flex align-items-center gap-2"><a href="{{ url('/accounts/reviews/' ~ r.id) }}">{{ r.reviewed_on|d }} {{ r.system.name }}</a>
+          <span class="small-muted">実施者 {{ r.reviewer }}・指摘 {{ summaries[r.id].total }}件・未是正 {{ summaries[r.id].open }}件</span>
+          <span class="ms-auto badge {{ 'text-bg-success' if r.status == 'closed' else 'text-bg-warning' }}">{{ '完了' if r.status == 'closed' else '是正中' }}</span></li>
+      {% else %}<li class="list-group-item empty">記録はありません</li>{% endfor %}</ul></div>
+  </div>
+  <div class="col-lg-4">
+    {% if has_perm('accounts.edit') %}
+    <div class="card"><div class="card-header">アカウントCSVを取り込んで突合</div><div class="card-body">
+      <form method="post" enctype="multipart/form-data" action="{{ url('/accounts/import') }}">{{ csrf() }}
+        <div class="mb-2"><label class="form-label small">システム</label><select class="form-select" name="system" required><option value="">選択</option>{% for s in systems %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}</select></div>
+        <div class="mb-2"><label class="form-label small">CSVの形式</label><select class="form-select" name="profile">{% for k, p in profiles.items() %}<option value="{{ k }}">{{ p.label }}</option>{% endfor %}</select></div>
+        <div class="mb-2"><input type="file" name="file" accept=".csv,.txt" class="form-control" required></div>
+        <div class="row g-2 mb-2">
+          <div class="col-6"><label class="form-label small">長期未使用（日）</label><input class="form-control form-control-sm" type="number" name="inactive_days" value="{{ inactive_days }}"></div>
+          <div class="col-6"><label class="form-label small">異動から（日以内）</label><input class="form-control form-control-sm" type="number" name="transfer_days" value="{{ transfer_days }}"></div>
+        </div>
+        <button class="btn btn-primary w-100"><i class="bi bi-arrow-left-right"></i> 取り込んで突合</button>
+      </form>
+      <div class="form-text">列名は「ユーザーID・氏名・職員番号・部署・権限・状態・最終ログイン」などを自動判定します（<a href="{{ url('/accounts/sample.csv') }}">サンプルCSV</a>）。ADの <code>sAMAccountName</code>・<code>lastLogonTimestamp</code> にも対応。システム独自の形式は custom/import_profiles で定義できます。</div>
+      {% if retired_count == 0 and staff_count %}<div class="alert alert-warning small mt-2 mb-0">職員名簿に退職者が登録されていません。退職者を「退職」にしておくと残存アカウントを検出できます。</div>{% endif %}
+    </div></div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "print_base.html" %}
+{% block title %}{{ res.title }}{% endblock %}
+{% block orient %}{{ '横' if cols|length > 6 else '縦' }}{% endblock %}
+{% block page_class %}{{ 'landscape' if cols|length > 6 }}{% endblock %}
+{% block head %}{% if cols|length > 6 %}<style>@media print{@page{size:A4 landscape}}</style>{% endif %}{% endblock %}
+{% block tools %}<a style="color:#5eead4;margin-left:auto" href="?full=1">全項目で印刷</a>{% endblock %}
+{% block content %}
+<h1>{{ res.title }}</h1>
+<div style="font-size:9pt;margin-bottom:3mm">{{ facility_name }}　{{ rows|length }}件{% if kw %}（検索: {{ kw }}）{% endif %}</div>
+<table style="font-size:{{ '8pt' if cols|length > 8 else '9pt' }}">
+  <thead><tr><th>No</th>{% for c in cols %}<th>{{ c.label }}</th>{% endfor %}</tr></thead>
+  <tbody>{% for o in rows %}<tr><td>{{ loop.index }}</td>{% for c in cols %}<td>{{ c.display(o) }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+</table>
+{% endblock %}

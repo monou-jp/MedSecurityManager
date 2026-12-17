@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}ガイドライン対応表{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="sub"><a href="{{ url('/checklist') }}">チェックリスト</a></div><h1>ガイドライン対応表</h1>
+  <div class="sub">チェックリスト各項目と「{{ tpl.guideline if tpl else '医療情報システムの安全管理に関するガイドライン' }}」の参照箇所、本システムで根拠を残せる機能の対応です。</div></div>
+  <div class="actions"><button class="btn btn-outline-secondary btn-sm" onclick="window.print()"><i class="bi bi-printer"></i> 印刷</button></div></div>
+<div class="alert alert-info small">参照箇所はチェックリストマニュアル（{{ tpl.edition if tpl else '' }}）の記載に基づきます。ガイドライン本文の章番号は改定で変わることがあるため、最新版の本文で確認してください。参照箇所は「項目マスタ」画面で編集できます。</div>
+<div class="card"><div class="table-responsive"><table class="table table-sm mb-0 align-middle">
+  <thead><tr><th>番号</th><th>チェック項目</th><th>ガイドライン参照箇所</th><th>本システムでの記録・根拠</th></tr></thead>
+  <tbody>{% for it in items %}<tr><td class="cl-code">{{ it.code }}</td><td class="small">{{ it.text }}{% if it.onsite_check %} <span class="badge text-bg-warning">現物確認</span>{% endif %}</td>
+    <td class="small">{{ it.guideline_refs or '—' }}</td>
+    <td class="small">{% for label, link in (it.links or {}).items() %}<a href="{{ url(link) }}">{{ label }}</a>{{ '、' if not loop.last }}{% else %}チェックリストの根拠資料添付{% endfor %}</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% endblock %}

@@ -1,0 +1,37 @@
+{% extends "print_base.html" %}
+{% block title %}経営層向けサマリー{% endblock %}
+{% block content %}
+<div style="display:flex;justify-content:space-between;align-items:end;border-bottom:2px solid #17384f;padding-bottom:2mm;margin-bottom:4mm">
+  <div><div style="font-size:9pt;color:#555">{{ facility_name }}</div><h1>サイバーセキュリティ対策 状況報告</h1>
+    <div style="font-size:9pt">{{ wareki_fy(fy) }}　{{ today|wareki }} 時点</div></div>
+  <table class="sign-box" style="width:auto"><tr><th>院長</th><th>事務長</th><th>安全管理責任者</th></tr><tr><td></td><td></td><td></td></tr></table>
+</div>
+<table style="margin-bottom:4mm"><tr>
+  <td style="width:34%;text-align:center"><div style="font-size:9pt">チェックリスト充足率</div>
+    <div style="font-size:28pt;font-weight:700">{{ stats.rate if stats else '—' }}%</div>
+    <div style="font-size:8.5pt">{% if stats %}はい {{ stats.yes }}／いいえ {{ stats.no }}／未回答 {{ stats.blank }}{% if prev_stats %}<br>前年度 {{ prev_stats.rate }}%{% endif %}{% else %}未着手{% endif %}</div></td>
+  <td style="width:22%;text-align:center"><div style="font-size:9pt">要対応</div><div style="font-size:22pt;font-weight:700;color:#b42318">{{ alert_counts.danger }}</div></td>
+  <td style="width:22%;text-align:center"><div style="font-size:9pt">注意</div><div style="font-size:22pt;font-weight:700;color:#b54708">{{ alert_counts.warning }}</div></td>
+  <td style="width:22%;text-align:center"><div style="font-size:9pt">改善タスク（未完了）</div><div style="font-size:22pt;font-weight:700">{{ task_total }}</div><div style="font-size:8.5pt">期限超過 {{ task_overdue }}</div></td>
+</tr></table>
+{% if sections %}
+<h2 style="font-size:11pt;margin:3mm 0 1.5mm">区分別の達成状況</h2>
+<table>{% for s in sections %}<tr><td style="width:45%">{{ loop.index }}. {{ s.name }}</td><td style="width:15%;text-align:right">{{ s.yes }}/{{ s.applicable }}</td>
+<td><div style="height:3.5mm;background:#ddd"><div style="height:100%;width:{{ s.rate }}%;background:#0f766e"></div></div></td><td style="width:10%;text-align:right">{{ s.rate }}%</td></tr>{% endfor %}</table>
+{% endif %}
+<h2 style="font-size:11pt;margin:4mm 0 1.5mm">運用状況</h2>
+<table>
+  <tr><th style="width:30%">IT資産</th><td>{{ asset_total }}台（サポート終了済 {{ eos_past }}台）</td></tr>
+  <tr><th>バックアップ</th><td>対象 {{ backup_targets }}件、確認期限超過 {{ backup_overdue }}件、直近の復元テスト {{ last_restore.checked_on|d if last_restore else 'なし' }}</td></tr>
+  <tr><th>アカウント棚卸し</th><td>{% for r in reviews %}{{ r.system.name }}: {{ r.review.reviewed_on|d if r.review else '未実施' }}{% if r.open %}（未是正{{ r.open }}）{% endif %}{{ '、' if not loop.last }}{% else %}—{% endfor %}</td></tr>
+  <tr><th>外部接続点（リモート保守）</th><td>{{ connections }}件（接続元制限なし {{ unrestricted }}件）</td></tr>
+  <tr><th>BCP訓練／研修</th><td>訓練 {{ last_drill.held_on|d if last_drill else 'なし' }}／研修 {{ last_training.held_on|d if last_training else 'なし' }}</td></tr>
+  <tr><th>安全管理責任者</th><td>{{ manager or '未登録' }}</td></tr>
+</table>
+<h2 style="font-size:11pt;margin:4mm 0 1.5mm">優先して対応すべき事項</h2>
+<table><tr><th style="width:12%">重要度</th><th style="width:16%">区分</th><th>内容</th></tr>
+{% for a in alerts if a.level in ('danger','warning') %}{% if loop.index <= 12 %}
+<tr><td>{{ '要対応' if a.level == 'danger' else '注意' }}</td><td>{{ a.category }}</td><td>{{ a.title }}{% if a.detail %}<span style="font-size:8.5pt;color:#444">（{{ a.detail }}）</span>{% endif %}</td></tr>
+{% endif %}{% else %}<tr><td colspan="3">特になし</td></tr>{% endfor %}</table>
+<div style="margin-top:4mm"><b style="font-size:10pt">所見・指示事項</b><div style="border:1px solid #555;height:24mm;margin-top:1mm"></div></div>
+{% endblock %}

@@ -1,0 +1,33 @@
+# レンタルサーバ（CGI）用 .htaccess の例。ファイル名を .htaccess に変更して設置します。
+# URL から index.cgi を隠し、data/ custom/ 等への直接アクセスを禁止します。
+DirectoryIndex index.cgi
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # HTTPS を強制（証明書設定済みの場合はコメントを外す）
+  # RewriteCond %{HTTPS} off
+  # RewriteRule ^(.*)$ https://%{HTTP_HOST}/$1 [R=301,L]
+
+  # 機密ディレクトリへの直接アクセスを禁止（設置ディレクトリからの相対パスで判定）
+  RewriteRule ^(data|custom|lib|wheels|tests|docs|\.git|\.github|venv|\.venv)(/|$) - [R=404,L]
+  # パッケージ内は static/ 以外を禁止（テンプレート・ソース・チェックリストJSON）
+  RewriteRule ^medsecuritymanager/(?!static/) - [R=404,L]
+
+  # 静的ファイルは Apache が直接返す（高速化）
+  RewriteRule ^(?:index\.cgi/)?static/(.*)$ medsecuritymanager/static/$1 [L]
+
+  # それ以外はすべてアプリへ
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteRule ^(.*)$ index.cgi/$1 [QSA,L]
+</IfModule>
+
+# 実在するファイルのうち、設定・ソース・DB 等は配信しない
+# （アプリが返す /admin/backup/xxx.zip や export.json は index.cgi 経由なので影響しません）
+<FilesMatch "\.(py|pyc|ini|db|sqlite|sqlite3|json|zip|md|txt|sample|toml|yml|yaml|log|dump)$">
+  Require all denied
+</FilesMatch>
+<FilesMatch "^(\.secret_key|\.git.*|\.htaccess|Dockerfile|LICENSE|NOTICE)$">
+  Require all denied
+</FilesMatch>

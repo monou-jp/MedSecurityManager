@@ -1,0 +1,28 @@
+name: CLA check
+
+# プルリクエスト本文の CLA 同意チェックボックスにチェックがあるか確認する。
+# （本文は環境変数経由で扱い、シェルに直接展開しない）
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  cla:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check CLA agreement in PR description
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: |
+          if printf '%s' "$PR_AUTHOR" | grep -Eq '^(monou-jp|dependabot\[bot\])$'; then
+            echo "Maintainer / bot PR: skip"; exit 0
+          fi
+          if printf '%s' "$PR_BODY" | grep -Eiq '^\s*[-*]\s*\[[xX]\]\s*CLA\.md'; then
+            echo "CLA agreed"; exit 0
+          fi
+          echo "::error::CLA.md（コントリビューター・ライセンス契約）への同意チェックがありません。プルリクエスト本文のチェックボックスにチェックを入れてください。"
+          exit 1

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}ユーザー{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="sub"><a href="{{ url('/admin') }}">マスタ・設定</a></div><h1>ユーザー・権限</h1></div>
+  <div class="actions"><a class="btn btn-primary btn-sm" href="{{ url('/admin/users/new') }}"><i class="bi bi-person-plus"></i> ユーザー追加</a></div></div>
+<div class="card"><div class="table-responsive"><table class="table table-hover mb-0 align-middle">
+  <thead><tr><th>ユーザー名</th><th>表示名</th><th>権限</th><th>二要素</th><th>最終ログイン</th><th>状態</th></tr></thead>
+  <tbody>{% for u in users %}<tr style="cursor:pointer" onclick="location.href='{{ url('/admin/users/' ~ u.id) }}'">
+    <td class="fw-semibold">{{ u.username }}</td><td>{{ u.display_name }}</td><td>{{ u.role_label }}{% if u.vendor %}<div class="small-muted">{{ u.vendor.name }}</div>{% endif %}</td>
+    <td>{{ '有効' if u.totp_enabled else '—' }}</td><td class="small">{{ u.last_login_at|dt }}</td>
+    <td>{% if not u.is_active %}<span class="badge text-bg-secondary">無効</span>{% elif u.locked_until and u.locked_until > now %}<span class="badge text-bg-danger">ロック中</span>{% else %}<span class="badge text-bg-success">有効</span>{% endif %}</td></tr>{% endfor %}</tbody>
+</table></div></div>
+<div class="small-muted mt-2">権限: システム管理者＝全機能／情報システム担当＝ユーザー管理以外／経営層＝閲覧とサマリー／一般職員＝チェックリスト・BCP等の閲覧／保守ベンダー＝自社の資産・接続・作業記録・事業者確認用チェックリストのみ。custom/permissions.json で変更できます。</div>
+{% endblock %}

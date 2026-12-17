@@ -1,0 +1,7 @@
+{
+  "assets": {
+    "title": "医療情報機器台帳",
+    "labels": {"location": "設置場所（部屋番号）", "user_name": "主な利用者"},
+    "hide": ["mac_address"]
+  }
+}

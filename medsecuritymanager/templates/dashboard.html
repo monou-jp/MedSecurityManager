@@ -1,0 +1,88 @@
+{% extends "base.html" %}{% from "macros.html" import level_badge with context %}
+{% block title %}ダッシュボード{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>ダッシュボード</h1><div class="sub">{{ wareki_fy(fy) }}の対策状況</div></div>
+  <div class="actions">
+    {% if has_perm('summary.view') %}<a class="btn btn-outline-primary btn-sm" href="{{ url('/summary') }}"><i class="bi bi-printer"></i> 経営層向け1枚サマリー</a>{% endif %}
+    {% if has_perm('checklist.edit') %}<a class="btn btn-primary btn-sm" href="{{ url('/checklist') }}"><i class="bi bi-ui-checks"></i> チェックリストへ</a>{% endif %}
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-4">
+    <div class="kpi d-flex align-items-center gap-3">
+      <div class="ring" style="--p: {{ stats.rate if stats else 0 }}"><div><div><div class="num">{{ stats.rate if stats else '—' }}<small style="font-size:.9rem">%</small></div><div class="small-muted">充足率</div></div></div></div>
+      <div>
+        {% if stats %}
+        <div class="small-muted">チェックリスト {{ rnd.template.edition }}（{{ rnd.round_no }}回目）</div>
+        <div class="mt-1">はい <b>{{ stats.yes }}</b> ／ いいえ <b class="text-danger">{{ stats.no }}</b> ／ 未回答 <b class="text-warning">{{ stats.blank }}</b>{% if stats.na %} ／ 対象外 {{ stats.na }}{% endif %}</div>
+        {% if prev_stats %}<div class="small-muted mt-1">前年度 {{ prev_stats.rate }}%（{{ '+' if stats.rate >= prev_stats.rate }}{{ stats.rate - prev_stats.rate }}pt）</div>{% endif %}
+        <a class="small" href="{{ url('/checklist/rounds/' ~ rnd.id) }}">回答を開く →</a>
+        {% else %}
+        <div>{{ wareki_fy(fy) }}のチェックリストは未着手です。</div>
+        {% if has_perm('checklist.edit') %}<a class="small" href="{{ url('/checklist') }}">開始する →</a>{% endif %}
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-2"><a class="text-decoration-none text-reset" href="{{ url('/alerts') }}"><div class="kpi {{ 'danger' if alert_counts.danger }}"><div class="label">要対応</div><div class="value">{{ alert_counts.danger }}<small> 件</small></div><div class="small-muted">期限切れ・未対策</div></div></a></div>
+  <div class="col-6 col-lg-2"><a class="text-decoration-none text-reset" href="{{ url('/alerts') }}"><div class="kpi {{ 'warn' if alert_counts.warning }}"><div class="label">注意</div><div class="value">{{ alert_counts.warning }}<small> 件</small></div><div class="small-muted">期限間近・要確認</div></div></a></div>
+  <div class="col-6 col-lg-2"><a class="text-decoration-none text-reset" href="{{ url('/r/tasks') }}"><div class="kpi"><div class="label">未完了の改善タスク</div><div class="value">{{ task_total }}<small> 件</small></div><div class="small-muted {{ 'text-danger' if task_overdue }}">うち期限超過 {{ task_overdue }}件</div></div></a></div>
+  <div class="col-6 col-lg-2"><a class="text-decoration-none text-reset" href="{{ url('/r/assets') }}"><div class="kpi"><div class="label">IT資産</div><div class="value">{{ asset_total }}<small> 台</small></div><div class="small-muted {{ 'text-danger' if eos_past }}">サポート終了 {{ eos_past }}台</div></div></a></div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-7">
+    <div class="card mb-3">
+      <div class="card-header d-flex">警告・期限 <a class="ms-auto small fw-normal" href="{{ url('/alerts') }}">すべて表示（{{ alerts|length }}件）</a></div>
+      <div class="alert-list">
+        {% for a in alerts[:12] %}
+        <div class="item"><span class="dot {{ a.level }}"></span>
+          <div class="flex-grow-1"><a href="{{ url(a.url) if a.url else '#' }}" class="text-reset text-decoration-none fw-semibold">{{ a.title }}</a>
+            <div class="small-muted">{{ a.category }}{% if a.detail %}・{{ a.detail }}{% endif %}</div></div>
+          {{ level_badge(a.level) }}
+        </div>
+        {% else %}<div class="empty"><i class="bi bi-check-circle text-success fs-3"></i><div>警告はありません</div></div>{% endfor %}
+      </div>
+    </div>
+    {% if sections %}
+    <div class="card mb-3"><div class="card-header">区分別の達成状況</div><div class="card-body">
+      {% for s in sections %}
+      <div class="mb-2"><div class="d-flex small"><span>{{ loop.index }}. {{ s.name }}</span><span class="ms-auto">{{ s.yes }}/{{ s.applicable }}（{{ s.rate }}%）</span></div>
+        <div class="meter"><span style="width: {{ s.rate }}%"></span></div></div>
+      {% endfor %}
+    </div></div>
+    {% endif %}
+  </div>
+  <div class="col-lg-5">
+    <div class="card mb-3">
+      <div class="card-header d-flex">直近の改善タスク <a class="ms-auto small fw-normal" href="{{ url('/r/tasks') }}">一覧</a></div>
+      <ul class="list-group list-group-flush">
+        {% for t in tasks %}
+        <li class="list-group-item">
+          <a class="text-reset text-decoration-none" href="{{ url('/r/tasks/' ~ t.id) }}">{{ t.title }}</a>
+          <div class="d-flex align-items-center gap-2 small-muted mt-1">
+            <span>{{ t.assignee or '担当未定' }}</span>
+            {% if t.due_on %}<span class="{{ 'text-danger fw-semibold' if t.due_on < today }}">期限 {{ t.due_on|d }}</span>{% endif %}
+            <div class="meter flex-grow-1" style="max-width:120px"><span style="width: {{ t.progress or 0 }}%"></span></div><span>{{ t.progress or 0 }}%</span>
+          </div>
+        </li>
+        {% else %}<li class="list-group-item empty">未完了のタスクはありません</li>{% endfor %}
+      </ul>
+    </div>
+    <div class="card mb-3"><div class="card-header">運用記録の状況</div><div class="card-body small">
+      <div class="dl-grid">
+        <div class="k">バックアップ対象</div><div>{{ backup_targets }}件{% if backup_overdue %}　<span class="text-danger">確認期限超過 {{ backup_overdue }}件</span>{% endif %}</div>
+        <div class="k">直近の復元テスト</div><div>{{ last_restore.checked_on|d if last_restore else '記録なし' }}{% if last_restore %}（{{ last_restore.target.name }}）{% endif %}</div>
+        {% for r in reviews %}
+        <div class="k">棚卸し: {{ r.system.name }}</div><div>{% if r.review %}{{ r.review.reviewed_on|d }}{% if r.open %} <span class="text-danger">未是正 {{ r.open }}件</span>{% endif %}{% else %}<span class="text-warning">未実施</span>{% endif %}</div>
+        {% endfor %}
+        <div class="k">外部接続点</div><div>{{ connections }}件{% if unrestricted %}　<span class="text-danger">接続元制限なし {{ unrestricted }}件</span>{% endif %}</div>
+        <div class="k">BCP訓練</div><div>{{ last_drill.held_on|d if last_drill else '記録なし' }}</div>
+        <div class="k">セキュリティ研修</div><div>{{ last_training.held_on|d if last_training else '記録なし' }}</div>
+      </div>
+    </div></div>
+  </div>
+</div>
+{% endblock %}

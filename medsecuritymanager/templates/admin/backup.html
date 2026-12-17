@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% from "macros.html" import csrf with context %}
+{% block title %}システムバックアップ{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="sub"><a href="{{ url('/admin') }}">マスタ・設定</a></div><h1>本システムのバックアップ</h1>
+  <div class="sub">DB・添付ファイル・custom設定を1つのzipにまとめます。保存先: <code>{{ backup_dir }}</code></div></div>
+  <div class="actions"><form method="post">{{ csrf() }}<button class="btn btn-primary btn-sm"><i class="bi bi-archive"></i> 今すぐバックアップ</button></form></div></div>
+<div class="alert alert-info small">定期バックアップは cron（Linux）またはタスクスケジューラ（Windows）で <code>python manage.py backup --keep 14</code> を毎日実行してください。zip は別媒体（NAS・外付けHDD等）にもコピーし、オフラインの世代を持つことを推奨します。復元は <code>python manage.py restore &lt;zip&gt;</code>（docs/OPERATION.md）。</div>
+<div class="card"><ul class="list-group list-group-flush">{% for f in files %}
+  <li class="list-group-item d-flex"><a href="{{ url('/admin/backup/' ~ f.name) }}"><i class="bi bi-file-zip"></i> {{ f.name }}</a><span class="ms-auto small-muted">{{ (f.size / 1024 / 1024)|round(2) }}MB</span></li>
+{% else %}<li class="list-group-item empty">バックアップはまだありません</li>{% endfor %}</ul></div>
+{% endblock %}

@@ -1,0 +1,52 @@
+{% extends "base.html" %}{% from "macros.html" import csrf, attachments_block with context %}
+{% block title %}{{ obj }} - {{ res.title }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><div class="sub"><a href="{{ url(res.back_url or '/r/' ~ res.name) }}">{{ res.title }}</a></div><h1>{{ obj }}</h1></div>
+  <div class="actions">
+    {% if res.name == 'backup_targets' and has_perm('backups.edit') %}<a class="btn btn-primary btn-sm" href="{{ url('/r/backup_checks/new', target=obj.id, back='/r/backup_targets/' ~ obj.id) }}"><i class="bi bi-check2-square"></i> 確認を記録</a>{% endif %}
+    {% if res.name == 'vendors' and has_perm('worklog.edit') %}<a class="btn btn-outline-primary btn-sm" href="{{ url('/r/worklogs/new', vendor=obj.id, back='/r/vendors/' ~ obj.id) }}"><i class="bi bi-journal-plus"></i> 作業記録</a>{% endif %}
+    {% if can_edit %}<a class="btn btn-outline-primary btn-sm" href="{{ url('/r/' ~ res.name ~ '/' ~ obj.id ~ '/edit') }}"><i class="bi bi-pencil"></i> 編集</a>
+    {% if user.role != 'vendor' %}<form method="post" action="{{ url('/r/' ~ res.name ~ '/' ~ obj.id ~ '/delete') }}" data-confirm="「{{ obj }}」を削除しますか？この操作は操作ログに残ります。">{{ csrf() }}<button class="btn btn-outline-danger btn-sm"><i class="bi bi-trash"></i> 削除</button></form>{% endif %}{% endif %}
+  </div>
+</div>
+<div class="row g-3">
+  <div class="{{ 'col-xl-7' if related or res.attachable else 'col-12' }}">
+    <div class="card mb-3"><div class="card-body p-0">
+      <div class="dl-grid" style="border-top:0">
+        {% for f in fields %}{% set v = f.display(obj) %}
+        <div class="k">{{ f.label }}</div>
+        <div>{% if f.type == 'textarea' %}{{ v|nl2br }}{% elif f.type == 'fk' and v and f.model.__name__ in ('Vendor','System','Asset','BackupTarget') %}{% set rname = {'Vendor':'vendors','System':'systems','Asset':'assets','BackupTarget':'backup_targets'}[f.model.__name__] %}<a href="{{ url('/r/' ~ rname ~ '/' ~ f.raw(obj)) }}">{{ v }}</a>{% elif f.type == 'date' and f.raw(obj) and f.name in ('eos_date','due_on','review_due') %}{% set left = f.raw(obj)|days %}{{ v }} <span class="small {{ 'text-danger' if left < 0 else 'text-muted' }}">（{{ '期限切れ ' ~ (-left) ~ '日' if left < 0 else 'あと' ~ left ~ '日' }}）</span>{% else %}{{ v or '—' }}{% endif %}</div>
+        {% endfor %}
+      </div>
+    </div></div>
+    {% if res.name == 'tasks' and obj.checklist_code %}<p class="small-muted">関連チェック項目: {{ obj.checklist_code }}　<a href="{{ url('/checklist') }}">チェックリストを開く</a></p>{% endif %}
+  </div>
+  {% if related or res.attachable %}
+  <div class="col-xl-5">
+    {% if res.attachable %}{{ attachments_block(attachments, '/r/' ~ res.name ~ '/' ~ obj.id ~ '/attach', '/r/' ~ res.name ~ '/' ~ obj.id, can_edit) }}{% endif %}
+  </div>
+  {% endif %}
+</div>
+{% for r in related %}
+<div class="card mb-3">
+  <div class="card-header d-flex align-items-center">{{ r.title }} <span class="badge text-bg-light border ms-2">{{ r.count }}</span>
+    <div class="ms-auto d-flex gap-2">
+      {% if r.count > r.rows|length %}<a class="small fw-normal" href="{{ url('/r/' ~ r.res.name, **{r.fk: obj.id}) }}">すべて</a>{% endif %}
+      {% if r.can_add %}<a class="btn btn-sm btn-outline-primary" href="{{ url('/r/' ~ r.res.name ~ '/new', back='/r/' ~ res.name ~ '/' ~ obj.id, **{r.fk: obj.id}) }}"><i class="bi bi-plus"></i> 追加</a>{% endif %}
+    </div></div>
+  {% if r.rows %}
+  <div class="table-responsive"><table class="table table-sm table-hover mb-0">
+    <thead><tr>{% for c in r.cols %}<th>{{ c.label }}</th>{% endfor %}</tr></thead>
+    <tbody>{% for o in r.rows %}<tr style="cursor:pointer" onclick="location.href='{{ url('/r/' ~ r.res.name ~ '/' ~ o.id) }}'">{% for c in r.cols %}<td>{% if c.name == 'result' and r.res.name == 'backup_checks' %}<span class="badge {{ 'text-bg-success' if c.raw(o) == 'ok' else 'text-bg-danger' }}">{{ c.display(o) }}</span>{% else %}{{ c.display(o)|truncate(50) }}{% endif %}</td>{% endfor %}</tr>{% endfor %}</tbody>
+  </table></div>
+  {% endif %}
+</div>
+{% endfor %}
+{% if history %}
+<div class="card"><div class="card-header"><i class="bi bi-clock-history"></i> 変更履歴</div>
+  <ul class="list-group list-group-flush small">{% for h in history %}
+  <li class="list-group-item"><span class="text-muted">{{ h.at|dt }}</span> {{ h.username }} — {{ {'create':'登録','update':'更新','delete':'削除','upload':'添付','print':'印刷'}.get(h.action, h.action) }} {% if h.action == 'update' and h.detail %}<span class="text-muted">（{% for k, v in h.detail.items() %}{{ k }}{{ '、' if not loop.last }}{% endfor %}）</span>{% elif h.action == 'upload' %}{{ h.summary }}{% endif %}</li>
+  {% endfor %}</ul></div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,46 @@
+{% extends "base.html" %}{% from "macros.html" import csrf with context %}
+{% block title %}項目マスタ{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="sub"><a href="{{ url('/checklist') }}">チェックリスト</a></div><h1>チェックリスト項目マスタ</h1>
+  <div class="sub">厚生労働省のチェックリストが改訂されたら、新しい版のJSONを取り込むと次の点検から新しい項目で回答できます。過去年度の回答は当時の版のまま残ります。</div></div></div>
+<div class="row g-3">
+  <div class="col-lg-4">
+    <div class="list-group mb-3">{% for t in tpls %}
+      <a class="list-group-item list-group-item-action {{ 'active' if sel and sel.id == t.id }}" href="{{ url('/checklist/templates', id=t.id) }}">
+        <div class="fw-semibold">{{ t.edition }} {{ '事業者確認用' if t.kind == 'vendor' else '医療機関確認用' }}</div>
+        <div class="small">{{ t.code }}{% if t.is_active %} <span class="badge text-bg-success">使用中</span>{% endif %}</div></a>{% endfor %}</div>
+    {% if has_perm('admin') %}
+    <div class="card"><div class="card-header">版の取込</div><div class="card-body">
+      <form method="post" enctype="multipart/form-data" action="{{ url('/checklist/templates/import') }}">{{ csrf() }}
+        <input type="file" name="file" accept=".json" class="form-control form-control-sm mb-2" required>
+        <div class="form-check small mb-2"><input class="form-check-input" type="checkbox" name="replace" value="1" id="rp"><label class="form-check-label" for="rp">同じコードの版を上書き（回答済みの場合は文言更新・項目追加のみ）</label></div>
+        <button class="btn btn-sm btn-primary">取り込む</button></form>
+      <div class="form-text">形式は「JSON書き出し」で出力したファイルと同じです。docs/CUSTOMIZE.md 参照。</div>
+    </div></div>
+    {% endif %}
+  </div>
+  <div class="col-lg-8">{% if sel %}
+    <div class="card"><div class="card-header d-flex align-items-center">{{ sel.title }}
+      <div class="ms-auto d-flex gap-2">
+        <a class="btn btn-sm btn-outline-secondary" href="{{ url('/checklist/templates/' ~ sel.id ~ '/export.json') }}">JSON書き出し</a>
+        {% if has_perm('admin') and not sel.is_active %}<form method="post" action="{{ url('/checklist/templates/' ~ sel.id ~ '/activate') }}">{{ csrf() }}<button class="btn btn-sm btn-outline-primary">この版を使用する</button></form>{% endif %}
+      </div></div>
+      <div class="card-body small">
+        <div>出典: {{ sel.source }}</div><div>ガイドライン: {{ sel.guideline }}</div>
+        {% if sel.note %}<div class="mt-1 text-muted">{{ sel.note }}</div>{% endif %}
+      </div>
+      <ul class="list-group list-group-flush">{% for it in items %}
+        <li class="list-group-item">
+          <div><span class="cl-code">{{ it.code }}</span> {{ it.text }} {% if it.allow_na %}<span class="badge text-bg-light border">対象外可</span>{% endif %}{% if it.onsite_check %}<span class="badge text-bg-warning">現物確認</span>{% endif %}</div>
+          {% if has_perm('admin') %}
+          <details class="small mt-1"><summary class="text-primary">解説・参照箇所を編集</summary>
+            <form method="post" action="{{ url('/checklist/items/' ~ it.id) }}" class="mt-1">{{ csrf() }}
+              <textarea class="form-control form-control-sm mb-1" name="help" rows="2">{{ it.help or '' }}</textarea>
+              <input class="form-control form-control-sm mb-1" name="guideline_refs" value="{{ it.guideline_refs or '' }}" placeholder="ガイドライン参照箇所">
+              <button class="btn btn-sm btn-outline-primary">保存</button></form></details>
+          {% else %}<div class="small-muted">{{ it.guideline_refs or '' }}</div>{% endif %}
+        </li>{% endfor %}</ul>
+    </div>{% endif %}
+  </div>
+</div>
+{% endblock %}

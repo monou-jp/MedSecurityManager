@@ -1,0 +1,50 @@
+{% from "macros.html" import csrf with context %}
+{% set it = a.item %}
+<div class="cl-item is-{{ a.answer }}" id="item-{{ a.id }}">
+  <div class="d-flex flex-wrap gap-2 align-items-start">
+    <span class="cl-code">{{ it.code }}</span>
+    <div class="flex-grow-1" style="min-width:240px">
+      <div class="fw-semibold">{{ it.text }}</div>
+      <div class="small-muted mt-1">
+        {% if it.scope %}<span class="badge text-bg-light border">{{ it.scope }}</span>{% endif %}
+        {% if it.onsite_check %}<span class="badge text-bg-warning">立入検査で現物確認</span>{% endif %}
+        {% if it.guideline_refs %}<span title="医療情報システムの安全管理に関するガイドラインの参照箇所"><i class="bi bi-book"></i> {{ it.guideline_refs }}</span>{% endif %}
+        {% for label, link in (it.links or {}).items() %}　<a href="{{ url(link) }}"><i class="bi bi-box-arrow-up-right"></i> {{ label }}</a>{% endfor %}
+      </div>
+      {% if it.help %}<details class="small mt-1"><summary class="text-primary">解説・確認方法</summary><div class="p-2 bg-light rounded mt-1">{{ it.help }}</div></details>{% endif %}
+      {% if prev_ans and prev_ans.get(it.code) %}{% set p = prev_ans[it.code] %}<div class="small-muted mt-1">前回: {{ {'yes':'はい','no':'いいえ','na':'対象外'}.get(p.answer, '未回答') }}{% if p.checked_on %}（{{ p.checked_on|d }}）{% endif %}</div>{% endif %}
+    </div>
+    {% if saved %}<span class="saved-flash"><i class="bi bi-check2"></i> 保存しました</span>{% endif %}
+  </div>
+  {% if editable %}
+  <form class="mt-2" hx-post="{{ url('/checklist/answers/' ~ a.id) }}" hx-trigger="change" hx-target="#item-{{ a.id }}" hx-swap="outerHTML"
+        x-data="{ ans: '{{ a.answer }}' }">
+    {{ csrf() }}
+    <div class="d-flex flex-wrap gap-3 align-items-end">
+      <div class="seg">
+        <input type="radio" name="answer" value="yes" id="y{{ a.id }}" {{ 'checked' if a.answer == 'yes' }} x-model="ans"><label class="y" for="y{{ a.id }}">はい</label>
+        <input type="radio" name="answer" value="no" id="n{{ a.id }}" {{ 'checked' if a.answer == 'no' }} x-model="ans"><label class="n" for="n{{ a.id }}">いいえ</label>
+        {% if it.allow_na or rnd.template.kind == 'vendor' and it.allow_na %}<input type="radio" name="answer" value="na" id="x{{ a.id }}" {{ 'checked' if a.answer == 'na' }} x-model="ans"><label class="x" for="x{{ a.id }}">対象外</label>{% endif %}
+      </div>
+      <div><label class="form-label small mb-0">確認日</label><input type="date" class="form-control form-control-sm" name="checked_on" value="{{ a.checked_on|d('%Y-%m-%d') if a.checked_on else '' }}"></div>
+      <div x-show="ans === 'no'" x-cloak><label class="form-label small mb-0 text-danger">対応目標日 *</label><input type="date" class="form-control form-control-sm {{ 'is-invalid' if a.answer == 'no' and not a.target_on }}" name="target_on" value="{{ a.target_on|d('%Y-%m-%d') if a.target_on else '' }}"></div>
+      <div class="flex-grow-1" style="min-width:200px"><label class="form-label small mb-0">備考・根拠（何で確認したか）</label><input class="form-control form-control-sm" name="note" value="{{ a.note or '' }}" placeholder="例: 資産台帳 2026/9版で確認"></div>
+    </div>
+  </form>
+  {% else %}
+  <div class="mt-2 small">
+    <span class="badge badge-ans ans-{{ a.answer }}">{{ ANSWERS[a.answer] }}</span>
+    確認日 {{ a.checked_on|d or '—' }}{% if a.answer == 'no' %}　目標日 {{ a.target_on|d or '未記入' }}{% endif %}
+    {% if a.note %}<div class="mt-1">{{ a.note }}</div>{% endif %}
+  </div>
+  {% endif %}
+  <div class="mt-2 small">
+    {% for f in atts %}<a class="me-2" href="{{ url('/files/' ~ f.id) }}"><i class="bi bi-paperclip"></i>{{ f.original_name }}</a>{% endfor %}
+    {% if editable %}
+    <details class="d-inline"><summary class="d-inline text-primary" style="cursor:pointer"><i class="bi bi-upload"></i> 根拠資料を添付</summary>
+      <form method="post" enctype="multipart/form-data" action="{{ url('/checklist/answers/' ~ a.id ~ '/attach') }}" class="d-flex gap-2 mt-1">{{ csrf() }}
+        <input type="file" name="files" multiple class="form-control form-control-sm" style="max-width:22rem"><button class="btn btn-sm btn-outline-primary">添付</button></form>
+    </details>{% endif %}
+  </div>
+</div>
+{% if saved %}{% with oob=True %}{% include "checklist/_stats.html" %}{% endwith %}{% endif %}

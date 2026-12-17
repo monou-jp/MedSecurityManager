@@ -1,0 +1,20 @@
+# 改行コードは LF に統一（index.cgi・シェル用ファイルが CRLF になると CGI/シェルで動かなくなるため）
+* text=auto eol=lf
+*.cgi text eol=lf
+*.py text eol=lf
+*.sh text eol=lf
+*.sample text eol=lf
+# Windows 用のバッチは CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf
+# バイナリ
+*.png binary
+*.jpg binary
+*.gif binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.db binary
+*.zip binary
+# 同梱ライブラリは差分・言語統計の対象外
+medsecuritymanager/static/vendor/** linguist-vendored -diff

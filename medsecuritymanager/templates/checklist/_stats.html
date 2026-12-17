@@ -1,0 +1,10 @@
+<div id="round-stats" {{ 'hx-swap-oob=true' if oob }} class="card mb-3"><div class="card-body py-2">
+  <div class="d-flex flex-wrap align-items-center gap-3">
+    <div class="fw-bold fs-4">{{ stats.rate }}%</div>
+    <div class="flex-grow-1" style="min-width:160px"><div class="meter lg"><span style="width:{{ stats.rate }}%"></span></div></div>
+    <div class="small">はい <b>{{ stats.yes }}</b>　いいえ <b class="text-danger">{{ stats.no }}</b>　対象外 {{ stats.na }}　未回答 <b class="text-warning">{{ stats.blank }}</b></div>
+    {% if stats.missing_target %}<span class="badge text-bg-danger">目標日未記入 {{ stats.missing_target }}</span>{% endif %}
+    {% if stats.missing_date %}<span class="badge text-bg-warning">確認日未記入 {{ stats.missing_date }}</span>{% endif %}
+    {% if stats.complete %}<span class="badge text-bg-success"><i class="bi bi-check2"></i> 立入検査で求められる記入は揃っています</span>{% endif %}
+  </div>
+</div></div>

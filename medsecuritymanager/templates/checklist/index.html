@@ -1,0 +1,62 @@
+{% extends "base.html" %}{% from "macros.html" import csrf with context %}
+{% block title %}チェックリスト{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1><i class="bi bi-ui-checks"></i> サイバーセキュリティ対策チェックリスト</h1>
+    <div class="sub">厚生労働省のチェックリストに年度ごとに回答し、根拠資料を残します。立入検査では全項目の確認日と回答、台帳・連絡体制図・BCP・規程類の現物が確認されます。</div></div>
+  <div class="actions">
+    <a class="btn btn-outline-secondary btn-sm" href="{{ url('/checklist/compare') }}"><i class="bi bi-bar-chart-steps"></i> 年度比較</a>
+    <a class="btn btn-outline-secondary btn-sm" href="{{ url('/checklist/guideline') }}"><i class="bi bi-diagram-2"></i> ガイドライン対応表</a>
+    <a class="btn btn-outline-secondary btn-sm" href="{{ url('/checklist/templates') }}"><i class="bi bi-gear"></i> 項目マスタ</a>
+  </div>
+</div>
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card mb-3"><div class="card-header">医療機関確認用</div>
+      <div class="table-responsive"><table class="table table-hover mb-0 align-middle">
+        <thead><tr><th>年度</th><th>回</th><th>版</th><th>充足率</th><th>未回答</th><th>状態</th><th></th></tr></thead>
+        <tbody>{% for r in fac %}{% set s = stats[r.id] %}
+        <tr><td class="fw-semibold">{{ wareki_fy(r.fiscal_year) }}</td><td>{{ r.round_no }}</td><td class="small">{{ r.template.edition }}</td>
+          <td style="min-width:140px"><div class="d-flex align-items-center gap-2"><div class="meter flex-grow-1"><span style="width:{{ s.rate }}%"></span></div>{{ s.rate }}%</div></td>
+          <td>{{ s.blank }}</td><td>{% if r.status == 'done' %}<span class="badge text-bg-success">完了</span>{% else %}<span class="badge text-bg-warning">回答中</span>{% endif %}</td>
+          <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{{ url('/checklist/rounds/' ~ r.id) }}">開く</a> <a class="btn btn-sm btn-outline-secondary" href="{{ url('/checklist/rounds/' ~ r.id ~ '/print') }}"><i class="bi bi-printer"></i></a></td></tr>
+        {% else %}<tr><td colspan="7" class="empty">まだ回答がありません。右の「点検を開始」から始めてください。</td></tr>{% endfor %}</tbody>
+      </table></div></div>
+    <div class="card"><div class="card-header">事業者確認用（各保守事業者から回収）</div>
+      <div class="table-responsive"><table class="table table-hover mb-0 align-middle">
+        <thead><tr><th>年度</th><th>事業者</th><th>充足率</th><th>いいえ</th><th>状態</th><th></th></tr></thead>
+        <tbody>{% for r in ven %}{% set s = stats[r.id] %}
+        <tr><td>{{ wareki_fy(r.fiscal_year) }}</td><td>{{ r.vendor.name }}</td><td>{{ s.rate }}%</td><td>{{ s.no }}</td>
+          <td>{% if r.status == 'done' %}<span class="badge text-bg-success">回収済</span>{% else %}<span class="badge text-bg-warning">回答中</span>{% endif %}</td>
+          <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{{ url('/checklist/rounds/' ~ r.id) }}">開く</a></td></tr>
+        {% else %}<tr><td colspan="6" class="empty">事業者確認用はまだありません。保守事業者ごとに作成し、ベンダー用アカウントで直接入力してもらうこともできます。</td></tr>{% endfor %}</tbody>
+      </table></div></div>
+  </div>
+  <div class="col-lg-4">
+    {% if has_perm('checklist.edit') %}
+    <div class="card mb-3"><div class="card-header">点検を開始</div><div class="card-body">
+      {% if tpl %}
+      <form method="post" action="{{ url('/checklist/rounds/new') }}">{{ csrf() }}<input type="hidden" name="kind" value="facility"><input type="hidden" name="template" value="{{ tpl.id }}">
+        <div class="mb-2"><label class="form-label small">年度</label><select class="form-select" name="fiscal_year">{% for y in fy_choices %}<option value="{{ y }}" {{ 'selected' if y == fy }}>{{ wareki_fy(y) }}</option>{% endfor %}</select></div>
+        <div class="small-muted mb-2">使用する版: {{ tpl.edition }}（{{ tpl.items.count() }}項目）。前回の備考は引き継ぎ、回答は毎回確認し直します。</div>
+        <button class="btn btn-primary w-100">医療機関確認用を開始</button></form>
+      {% else %}<p class="text-danger small">項目マスタがありません。</p>{% endif %}
+    </div></div>
+    {% endif %}
+    {% if has_perm('vendor_checklist.edit') and vtpl %}
+    <div class="card mb-3"><div class="card-header">事業者確認用を作成</div><div class="card-body">
+      <form method="post" action="{{ url('/checklist/rounds/new') }}">{{ csrf() }}<input type="hidden" name="kind" value="vendor"><input type="hidden" name="template" value="{{ vtpl.id }}"><input type="hidden" name="fiscal_year" value="{{ fy }}">
+        <select class="form-select mb-2" name="vendor" required><option value="">事業者を選択</option>{% for v in vendors %}<option value="{{ v.id }}">{{ v.name }}</option>{% endfor %}</select>
+        <button class="btn btn-outline-primary w-100">{{ wareki_fy(fy) }}分を作成</button></form>
+    </div></div>
+    {% endif %}
+    <div class="card"><div class="card-body small">
+      <div class="fw-bold mb-1"><i class="bi bi-lightbulb"></i> 使い方のコツ</div>
+      <ul class="mb-0 ps-3">
+        <li>「はい」と答えた根拠（台帳・規程・画面のスクリーンショット等）を項目ごとに添付しておくと、立入検査でそのまま説明できます。</li>
+        <li>2-①・2-④・2-⑤・3-②は、資産台帳・アカウント棚卸し・バックアップ記録の画面から根拠を示せます。</li>
+        <li>「いいえ」はボタン一つで改善タスクにでき、期限と進捗を管理できます。</li>
+      </ul></div></div>
+  </div>
+</div>
+{% endblock %}

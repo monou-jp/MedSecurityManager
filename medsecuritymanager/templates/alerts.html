@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% from "macros.html" import level_badge with context %}
+{% block title %}警告一覧{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>警告・期限一覧</h1><div class="sub">しきい値は「マスタ・設定 → 設定」で変更できます</div></div></div>
+<div class="mb-3 d-flex flex-wrap gap-1">
+  <a class="btn btn-sm {{ 'btn-primary' if not cat else 'btn-outline-secondary' }}" href="{{ url('/alerts') }}">すべて</a>
+  {% for c in cats %}<a class="btn btn-sm {{ 'btn-primary' if c == cat else 'btn-outline-secondary' }}" href="{{ url('/alerts', category=c) }}">{{ c }}</a>{% endfor %}
+</div>
+<div class="card"><div class="table-responsive"><table class="table table-hover mb-0 align-middle">
+  <thead><tr><th>重要度</th><th>区分</th><th>内容</th><th>詳細</th><th>期限</th></tr></thead>
+  <tbody>{% for a in alerts %}
+  <tr><td>{{ level_badge(a.level) }}</td><td class="small">{{ a.category }}</td>
+    <td><a href="{{ url(a.url) if a.url else '#' }}">{{ a.title }}</a></td><td class="small">{{ a.detail }}</td><td class="small">{{ a.due|d }}</td></tr>
+  {% else %}<tr><td colspan="5" class="empty">警告はありません</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% endblock %}

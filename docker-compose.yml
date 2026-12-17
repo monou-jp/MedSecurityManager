@@ -1,0 +1,22 @@
+# お試し用: docker compose up -d → http://localhost:8080/ で初期設定ウィザードが開きます。
+# デモデータで試す場合: docker compose run --rm app python manage.py seed-demo
+services:
+  app:
+    build: .
+    image: medsecuritymanager:latest
+    ports:
+      # 院内の他の端末から使う場合は "8080:8080" に変更し、ファイアウォールで院内からのみ許可してください
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - msm-data:/data
+      # 施設ごとのカスタマイズ（fields.json・プラグイン等）を使う場合
+      # - ./custom:/app/custom
+    environment:
+      # HTTPS 終端のリバースプロキシ配下で使う場合
+      # MSM_SECURITY_COOKIE_SECURE: "true"
+      # MSM_SECURITY_TRUST_PROXY: "true"
+      MSM_SECURITY_REQUIRE_2FA_FOR_ADMIN: "false"
+    restart: unless-stopped
+
+volumes:
+  msm-data:

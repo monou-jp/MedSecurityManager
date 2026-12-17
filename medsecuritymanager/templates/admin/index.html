@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}マスタ・設定{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1><i class="bi bi-sliders"></i> マスタ・設定</h1></div></div>
+<div class="row g-3">
+  <div class="col-lg-6"><div class="card h-100"><div class="card-header">マスタ</div><div class="list-group list-group-flush">
+    {% for name in ['departments','staff','systems','zones','mdssds','connections','backup_targets','contacts','procedures','documents','trainings'] %}{% set r = registry[name] %}
+    {% if has_perm(r.perm_view) %}<a class="list-group-item list-group-item-action" href="{{ url('/r/' ~ name) }}"><i class="bi bi-{{ r.icon }}"></i> {{ r.title }}{% if r.description %}<div class="small-muted">{{ r.description }}</div>{% endif %}</a>{% endif %}{% endfor %}
+    <a class="list-group-item list-group-item-action" href="{{ url('/checklist/templates') }}"><i class="bi bi-ui-checks"></i> チェックリスト項目マスタ</a>
+  </div></div></div>
+  <div class="col-lg-6">
+    {% if has_perm('admin') %}
+    <div class="card mb-3"><div class="card-header">システム管理</div><div class="list-group list-group-flush">
+      <a class="list-group-item list-group-item-action" href="{{ url('/admin/users') }}"><i class="bi bi-person-gear"></i> ユーザー・権限（{{ user_count }}名）</a>
+      <a class="list-group-item list-group-item-action" href="{{ url('/admin/settings') }}"><i class="bi bi-gear"></i> 設定（施設情報・警告のしきい値）</a>
+      <a class="list-group-item list-group-item-action" href="{{ url('/admin/audit') }}"><i class="bi bi-clock-history"></i> 操作ログ（{{ log_count }}件）</a>
+      <a class="list-group-item list-group-item-action" href="{{ url('/admin/backup') }}"><i class="bi bi-archive"></i> 本システムのバックアップ</a>
+    </div></div>
+    {% endif %}
+    <div class="card"><div class="card-header">カスタマイズ</div><div class="card-body small">
+      <p>項目追加（custom/fields.json）・ラベル変更（custom/labels.json）・権限（custom/permissions.json）・画面テンプレートの差し替え（custom/templates）・プラグイン（custom/plugins）でコード改修なしに調整できます。</p>
+      <div>読み込み済みプラグイン: {% for p in plugins %}<code>{{ p }}</code>{{ '、' if not loop.last }}{% else %}なし{% endfor %}</div>
+      <div class="mt-2">業務に合わせた帳票・外部システム連携・資産の自動収集などは <a href="{{ vendor_url }}" target="_blank" rel="noopener">門王</a> にご相談ください。</div>
+    </div></div>
+  </div>
+</div>
+{% endblock %}

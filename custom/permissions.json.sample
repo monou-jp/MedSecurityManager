@@ -1,0 +1,3 @@
+{
+  "staff": ["dashboard", "checklist.view", "tasks.view", "bcp.view", "docs.view", "training.view", "assets.view"]
+}

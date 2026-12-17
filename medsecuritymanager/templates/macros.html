@@ -1,0 +1,81 @@
+{% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
+
+{% macro ans_badge(a) %}<span class="badge badge-ans ans-{{ a }}">{{ {'yes':'はい','no':'いいえ','na':'対象外','':'未回答'}[a or ''] }}</span>{% endmacro %}
+
+{% macro level_badge(level) %}{% set m = {'danger':('danger','要対応'),'warning':('warning','注意'),'info':('secondary','確認')} %}<span class="badge text-bg-{{ m[level][0] }}">{{ m[level][1] }}</span>{% endmacro %}
+
+{% macro pager(page, pages, path, args) %}
+{% if pages > 1 %}
+<nav><ul class="pagination pagination-sm">
+{% for p in range(1, pages + 1) %}
+  {% if p == 1 or p == pages or (p - page)|abs <= 2 %}
+  <li class="page-item {{ 'active' if p == page }}"><a class="page-link" href="{{ url(path, page=p, **args) }}">{{ p }}</a></li>
+  {% elif (p - page)|abs == 3 %}<li class="page-item disabled"><span class="page-link">…</span></li>{% endif %}
+{% endfor %}
+</ul></nav>
+{% endif %}
+{% endmacro %}
+
+{% macro field_input(f, obj) %}
+{% set v = f.raw(obj) %}
+<div class="mb-3 {{ 'col-12' if f.type == 'textarea' else 'col-md-6' }}">
+  {% if f.type == 'bool' %}
+  <div class="form-check form-switch mt-md-4">
+    <input class="form-check-input" type="checkbox" name="{{ f.name }}" id="f_{{ f.name }}" value="1" {{ 'checked' if v }}>
+    <label class="form-check-label" for="f_{{ f.name }}">{{ f.label }}</label>
+  </div>
+  {% else %}
+  <label class="form-label small fw-semibold" for="f_{{ f.name }}">{{ f.label }}{% if f.required %} <span class="text-danger">*</span>{% endif %}</label>
+  {% if f.readonly %}
+  <div class="form-control-plaintext">{{ f.display(obj) or '—' }}</div>
+  {% elif f.type == 'textarea' %}
+  <textarea class="form-control" rows="{{ 8 if f.name == 'body' else 3 }}" name="{{ f.name }}" id="f_{{ f.name }}" placeholder="{{ f.placeholder or '' }}" {{ 'required' if f.required }}>{{ v or '' }}</textarea>
+  {% elif f.type in ('select', 'fk') %}
+  <select class="form-select" name="{{ f.name }}" id="f_{{ f.name }}" {{ 'required' if f.required }}>
+    <option value="">—</option>
+    {% for k, label in f.options() %}<option value="{{ k }}" {{ 'selected' if v is not none and k|string == v|string }}>{{ label }}</option>{% endfor %}
+  </select>
+  {% elif f.type == 'date' %}
+  <input type="date" class="form-control" name="{{ f.name }}" id="f_{{ f.name }}" value="{{ v|d('%Y-%m-%d') if v else '' }}" {{ 'required' if f.required }}>
+  {% elif f.type == 'datetime' %}
+  <input type="datetime-local" class="form-control" name="{{ f.name }}" id="f_{{ f.name }}" value="{{ v.strftime('%Y-%m-%dT%H:%M') if v and v.strftime else '' }}" {{ 'required' if f.required }}>
+  {% elif f.type == 'int' %}
+  <input type="number" class="form-control" name="{{ f.name }}" id="f_{{ f.name }}" value="{{ v if v is not none else '' }}" {{ 'required' if f.required }}>
+  {% else %}
+  <input type="text" class="form-control" name="{{ f.name }}" id="f_{{ f.name }}" value="{{ v or '' }}" placeholder="{{ f.placeholder or '' }}" {{ 'required' if f.required }}>
+  {% endif %}
+  {% endif %}
+  {% if f.help %}<div class="form-text">{{ f.help }}</div>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro attachments_block(atts, upload_action, back, can_edit) %}
+<div class="card mb-3">
+  <div class="card-header"><i class="bi bi-paperclip"></i> 添付ファイル・根拠資料</div>
+  <div class="card-body">
+    {% if atts %}
+    <ul class="list-unstyled mb-2">
+      {% for a in atts %}
+      <li class="d-flex align-items-center gap-2 py-1 border-bottom">
+        <i class="bi bi-file-earmark{{ '-pdf' if a.content_type == 'application/pdf' else '-image' if (a.content_type or '').startswith('image/') else '' }}"></i>
+        <a href="{{ url('/files/' ~ a.id) }}">{{ a.original_name }}</a>
+        {% if a.content_type == 'application/pdf' or ((a.content_type or '').startswith('image/') and a.content_type != 'image/svg+xml') %}<a class="small" target="_blank" href="{{ url('/files/' ~ a.id, inline=1) }}">表示</a>{% endif %}
+        <span class="small-muted">{{ (a.size / 1024)|round(1) }}KB・{{ a.uploaded_by or '' }}・{{ a.uploaded_at|dt }}</span>
+        {% if can_edit and user.role != 'vendor' %}
+        <form method="post" action="{{ url('/files/' ~ a.id ~ '/delete') }}" class="ms-auto" data-confirm="添付を削除しますか？">{{ csrf() }}<input type="hidden" name="back" value="{{ back }}"><button class="btn btn-sm btn-link text-danger p-0">削除</button></form>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="small-muted mb-2">添付はありません。</p>{% endif %}
+    {% if can_edit %}
+    <form method="post" enctype="multipart/form-data" action="{{ url(upload_action) }}" class="d-flex flex-wrap gap-2">
+      {{ csrf() }}<input type="hidden" name="back" value="{{ back }}">
+      <input type="file" name="files" multiple class="form-control form-control-sm" style="max-width:24rem">
+      <button class="btn btn-sm btn-outline-primary"><i class="bi bi-upload"></i> 添付</button>
+    </form>
+    <div class="form-text">画像・PDF・Office・構成図（vsdx/drawio）等。最大 {{ settings.max_upload_mb }}MB。患者情報を含む資料は添付しないでください。</div>
+    {% endif %}
+  </div>
+</div>
+{% endmacro %}

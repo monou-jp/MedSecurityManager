@@ -1,0 +1,43 @@
+{% extends "base.html" %}{% from "macros.html" import csrf, attachments_block with context %}
+{% block title %}棚卸し {{ r.system.name }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="sub"><a href="{{ url('/accounts') }}">アカウント棚卸し</a></div><h1>{{ r.system.name }} の棚卸し（{{ r.reviewed_on|d }}）</h1>
+  <div class="sub">取込 {{ accounts|length }}件・指摘 {{ summary.total }}件・未是正 {{ summary.open }}件　{% if r.status == 'closed' %}<span class="badge text-bg-success">完了</span>{% else %}<span class="badge text-bg-warning">是正中</span>{% endif %}</div></div>
+  <div class="actions">
+    <a class="btn btn-outline-secondary btn-sm" href="{{ url('/accounts/reviews/' ~ r.id ~ '/print') }}"><i class="bi bi-printer"></i> 実施記録を印刷</a>
+    {% if editable and has_perm('tasks.edit') and summary.open %}<form method="post" action="{{ url('/accounts/reviews/' ~ r.id ~ '/tasks') }}">{{ csrf() }}<button class="btn btn-outline-primary btn-sm"><i class="bi bi-list-check"></i> 未対応を改善タスク化</button></form>{% endif %}
+  </div></div>
+<div class="row g-2 mb-3">{% for k, n in summary.counts.items() if n %}
+  <div class="col-6 col-md-3 col-xl-2"><div class="kpi {{ 'danger' if k in ('retired','leave') else 'warn' if k in ('inactive','shared','unmatched','transferred') }}"><div class="label">{{ {'retired':'退職者の残存','leave':'休職者','transferred':'異動者','inactive':'長期未使用','shared':'共有ID','admin':'管理者権限','unmatched':'名簿と不一致'}.get(k, k) }}</div><div class="value">{{ n }}</div></div></div>{% endfor %}</div>
+<form method="post">{{ csrf() }}
+{% for kind, label, items in grouped %}
+<div class="card mb-3"><div class="card-header">{{ label }} <span class="badge text-bg-light border">{{ items|length }}</span>
+  {% if kind == 'admin' %}<span class="small-muted fw-normal ms-2">管理者権限が必要最小限か確認してください（未対応でも完了できます）</span>{% endif %}</div>
+  <div class="table-responsive"><table class="table table-sm mb-0 align-middle">
+    <thead><tr><th>アカウント</th><th>内容</th><th style="width:15rem">対応</th><th>対応内容・理由</th></tr></thead>
+    <tbody>{% for f in items %}<tr>
+      <td class="fw-semibold">{{ f.account_label }}</td><td class="small">{{ f.detail }}</td>
+      <td>{% if editable %}<select class="form-select form-select-sm" name="res_{{ f.id }}">{% for k2, l2 in RESOLUTIONS.items() %}<option value="{{ k2 }}" {{ 'selected' if f.resolution == k2 }}>{{ l2 }}</option>{% endfor %}</select>
+          {% else %}{{ RESOLUTIONS[f.resolution] }}{% if f.resolved_on %} <span class="small-muted">{{ f.resolved_on|d }}</span>{% endif %}{% endif %}</td>
+      <td>{% if editable %}<input class="form-control form-control-sm" name="note_{{ f.id }}" value="{{ f.resolution_note or '' }}" placeholder="例: 10/5 無効化済／夜間当直用として継続">{% else %}{{ f.resolution_note or '' }}{% endif %}</td>
+    </tr>{% endfor %}</tbody></table></div></div>
+{% else %}<div class="card mb-3"><div class="empty">指摘はありません</div></div>{% endfor %}
+<div class="card mb-3"><div class="card-header">実施記録</div><div class="card-body"><div class="row">
+  <div class="col-md-4 mb-2"><label class="form-label small">実施日</label><input type="date" class="form-control" name="reviewed_on" value="{{ r.reviewed_on|d('%Y-%m-%d') }}" {{ 'disabled' if not editable }}></div>
+  <div class="col-md-8 mb-2"><label class="form-label small">実施者</label><input class="form-control" name="reviewer" value="{{ r.reviewer }}" {{ 'disabled' if not editable }}></div>
+  <div class="col-12 mb-2"><label class="form-label small">所見</label><textarea class="form-control" rows="2" name="summary" {{ 'disabled' if not editable }}>{{ r.summary or '' }}</textarea></div>
+  <div class="col-12 mb-2"><label class="form-label small">是正内容（まとめ）</label><textarea class="form-control" rows="2" name="corrective_action" {{ 'disabled' if not editable }}>{{ r.corrective_action or '' }}</textarea></div>
+</div>
+{% if editable %}<div class="d-flex gap-2"><button class="btn btn-outline-primary" name="action" value="save">保存</button><button class="btn btn-primary" name="action" value="close">保存して棚卸しを完了</button></div>
+{% elif r.status == 'closed' and has_perm('accounts.edit') %}<button class="btn btn-outline-secondary btn-sm" name="action" value="reopen">是正を再開</button>{% endif %}
+</div></div>
+</form>
+{{ attachments_block(attachments, '/accounts/reviews/' ~ r.id ~ '/attach', '/accounts/reviews/' ~ r.id, editable) }}
+<details class="card mb-3"><summary class="card-header" style="cursor:pointer">取り込んだアカウント一覧（{{ accounts|length }}件）</summary>
+  <div class="table-responsive"><table class="table table-sm mb-0">
+    <thead><tr><th>ID</th><th>氏名</th><th>部署</th><th>権限</th><th>状態</th><th>最終ログイン</th><th>名簿照合</th></tr></thead>
+    <tbody>{% for a in accounts %}<tr><td>{{ a.account_id }}</td><td>{{ a.display_name or '' }}</td><td>{{ a.department_text or '' }}</td><td>{{ '管理者' if a.is_admin else '' }}</td>
+      <td>{{ '有効' if a.is_enabled else '無効' }}</td><td>{{ a.last_login_on|d }}</td><td class="small">{% if a.staff %}{{ a.staff.name }}（{{ a.match_method }}）{% elif a.is_shared %}共有ID{% else %}<span class="text-danger">該当なし</span>{% endif %}</td></tr>{% endfor %}</tbody>
+  </table></div></details>
+{% if has_perm('admin') %}<form method="post" action="{{ url('/accounts/reviews/' ~ r.id ~ '/delete') }}" data-confirm="この棚卸し記録を削除しますか？">{{ csrf() }}<button class="btn btn-link text-danger btn-sm">この記録を削除</button></form>{% endif %}
+{% endblock %}

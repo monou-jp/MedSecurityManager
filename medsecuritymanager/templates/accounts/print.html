@@ -1,0 +1,19 @@
+{% extends "print_base.html" %}
+{% block title %}アカウント棚卸し実施記録{% endblock %}
+{% block content %}
+<div style="display:flex;justify-content:space-between;align-items:end">
+  <div><h1>アカウント棚卸し 実施記録</h1><div style="font-size:9pt">{{ facility_name }}　対象システム: <b>{{ r.system.name }}</b></div></div>
+  <table class="sign-box" style="width:auto"><tr><th>実施者</th><th>安全管理責任者</th></tr><tr><td></td><td></td></tr></table>
+</div>
+<table style="margin:3mm 0">
+  <tr><th style="width:20%">実施日</th><td>{{ r.reviewed_on|wareki }}</td><th style="width:20%">実施者</th><td>{{ r.reviewer }}</td></tr>
+  <tr><th>点検対象</th><td>{{ r.batch.row_count if r.batch else '—' }}アカウント（{{ r.batch.filename if r.batch else '' }}）</td><th>状態</th><td>{{ '完了' if r.status == 'closed' else '是正中' }}</td></tr>
+  <tr><th>判定基準</th><td colspan="3" style="font-size:9pt">職員名簿（退職・休職・異動）との突合／最終ログインから{{ r.inactive_days }}日超を長期未使用／個人に紐づかないIDを共有ID／管理者権限の付与状況</td></tr>
+</table>
+<h2 style="font-size:11pt">指摘事項と対応</h2>
+<table style="font-size:9pt"><thead><tr><th style="width:16%">区分</th><th style="width:22%">アカウント</th><th>内容</th><th style="width:14%">対応</th><th style="width:22%">対応内容・理由</th></tr></thead>
+<tbody>{% for f in findings if f.kind != 'admin' %}<tr><td>{{ FINDING_KINDS[f.kind] }}</td><td>{{ f.account_label }}</td><td>{{ f.detail }}</td><td>{{ {'':'未対応','fixed':'是正済','accepted':'継続利用'}[f.resolution] }}{% if f.resolved_on %}<br>{{ f.resolved_on|d }}{% endif %}</td><td>{{ f.resolution_note or '' }}</td></tr>{% else %}<tr><td colspan="5">指摘なし</td></tr>{% endfor %}</tbody></table>
+<h2 style="font-size:11pt;margin-top:4mm">管理者権限を持つ有効アカウント（{{ admins|length }}件）</h2>
+<table style="font-size:9pt"><tr><th>ID</th><th>氏名</th><th>部署</th><th>最終ログイン</th></tr>{% for a in admins %}<tr><td>{{ a.account_id }}</td><td>{{ a.display_name or '' }}</td><td>{{ a.department_text or '' }}</td><td>{{ a.last_login_on|d }}</td></tr>{% else %}<tr><td colspan="4">なし</td></tr>{% endfor %}</table>
+<table style="margin-top:4mm"><tr><th style="width:20%">所見</th><td>{{ (r.summary or '')|nl2br }}</td></tr><tr><th>是正内容</th><td>{{ (r.corrective_action or '')|nl2br }}</td></tr></table>
+{% endblock %}

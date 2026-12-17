@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}インシデント対応・BCP{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1><i class="bi bi-life-preserver"></i> インシデント対応・BCP</h1>
+  <div class="sub">連絡体制表（3-①）、初動対応・紙運用への切替手順、訓練記録（3-③）。印刷して院内に掲示できます。</div></div>
+  <div class="actions"><a class="btn btn-primary btn-sm" href="{{ url('/bcp/print/contacts') }}"><i class="bi bi-printer"></i> 連絡体制表を印刷</a></div></div>
+<div class="row g-3">
+  <div class="col-xl-7">
+    <div class="card mb-3"><div class="card-header d-flex align-items-center">連絡体制表
+      <div class="ms-auto">{% if has_perm('bcp.edit') %}<a class="btn btn-sm btn-outline-primary" href="{{ url('/r/contacts/new', back='/bcp') }}"><i class="bi bi-plus"></i> 追加</a>{% endif %} <a class="btn btn-sm btn-outline-secondary" href="{{ url('/r/contacts') }}">一覧・CSV</a></div></div>
+      <div class="table-responsive"><table class="table table-sm table-hover mb-0 align-middle">
+        <thead><tr><th>区分</th><th>組織・役割</th><th>氏名</th><th>電話</th></tr></thead>
+        <tbody>{% for c in contacts %}<tr style="cursor:pointer" onclick="location.href='{{ url('/r/contacts/' ~ c.id) }}'"><td class="small">{{ CONTACT_CATEGORIES.get(c.category) }}</td>
+          <td>{{ c.organization or '' }}<div class="small-muted">{{ c.role or '' }}</div></td><td>{{ c.name or '' }}</td>
+          <td class="small">{% if c.phone %}<a href="tel:{{ c.phone }}" onclick="event.stopPropagation()">{{ c.phone }}</a>{% else %}<span class="text-warning-emphasis">未記入</span>{% endif %}{% if c.phone2 %}<br>{{ c.phone2 }}{% endif %}</td></tr>
+        {% else %}<tr><td colspan="4" class="empty">未登録</td></tr>{% endfor %}</tbody></table></div></div>
+  </div>
+  <div class="col-xl-5">
+    <div class="card mb-3"><div class="card-header d-flex align-items-center">対応手順
+      {% if has_perm('bcp.edit') %}<a class="ms-auto btn btn-sm btn-outline-primary" href="{{ url('/r/procedures/new', back='/bcp') }}"><i class="bi bi-plus"></i> 追加</a>{% endif %}</div>
+      <ul class="list-group list-group-flush">{% for p in procs %}
+        <li class="list-group-item d-flex align-items-center gap-2"><span class="badge text-bg-light border">{{ PROCEDURE_CATEGORIES.get(p.category) }}</span>
+          <a href="{{ url('/r/procedures/' ~ p.id) }}">{{ p.title }}</a>
+          <a class="ms-auto btn btn-sm btn-outline-secondary" href="{{ url('/bcp/print/procedure/' ~ p.id) }}"><i class="bi bi-printer"></i> 掲示用</a></li>
+      {% else %}<li class="list-group-item empty">未登録</li>{% endfor %}</ul></div>
+    <div class="card mb-3"><div class="card-header d-flex align-items-center">訓練記録
+      {% if has_perm('bcp.edit') %}<a class="ms-auto btn btn-sm btn-outline-primary" href="{{ url('/r/drills/new', back='/bcp') }}"><i class="bi bi-plus"></i> 記録</a>{% endif %}</div>
+      <ul class="list-group list-group-flush">{% for d in drills %}<li class="list-group-item small"><a href="{{ url('/r/drills/' ~ d.id) }}">{{ d.held_on|d }} {{ d.title }}</a>{% if d.improvements %}<div class="small-muted">改善: {{ d.improvements|truncate(60) }}</div>{% endif %}</li>
+      {% else %}<li class="list-group-item empty">訓練の記録はありません。BCPは訓練して初めて使えるものになります。</li>{% endfor %}</ul></div>
+    <div class="card"><div class="card-header">関連する規程・文書</div>
+      <ul class="list-group list-group-flush">{% for d in docs %}<li class="list-group-item small"><a href="{{ url('/r/documents/' ~ d.id) }}">{{ d.title }}</a> <span class="small-muted">{{ d.version or '' }}{% if d.review_due %}・見直し {{ d.review_due|d }}{% endif %}</span></li>
+      {% else %}<li class="list-group-item small-muted">「規程・文書」にBCP・連絡体制図を登録し、ファイルを添付しておくと立入検査で提示できます。</li>{% endfor %}</ul></div>
+  </div>
+</div>
+{% endblock %}

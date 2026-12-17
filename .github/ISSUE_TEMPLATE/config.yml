@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 脆弱性の報告（非公開）
+    url: https://github.com/monou-jp/MedSecurityManager/security/advisories/new
+    about: セキュリティ上の問題は公開 Issue ではなくこちらから報告してください
+  - name: 導入・カスタマイズ・商用ライセンスのご相談
+    url: https://monou.jp/contact
+    about: 門王（monou.jp）へのお問い合わせ

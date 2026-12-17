@@ -1,0 +1,29 @@
+{% extends "base.html" %}{% from "macros.html" import csrf with context %}
+{% block title %}{{ res.title }} CSV取込{% endblock %}
+{% block content %}
+<div class="page-head"><div><div class="sub"><a href="{{ url('/r/' ~ res.name) }}">{{ res.title }}</a></div><h1>CSV取込</h1></div></div>
+{% if result %}
+<div class="alert {{ 'alert-success' if not result.errors else 'alert-warning' }}">新規 {{ result.created }}件、更新 {{ result.updated }}件{% if result.errors %}、エラー {{ result.errors|length }}件{% endif %}</div>
+{% if result.errors %}<div class="card mb-3"><div class="card-body small"><ul class="mb-0">{% for e in result.errors[:100] %}<li>{{ e }}</li>{% endfor %}</ul></div></div>{% endif %}
+<a class="btn btn-outline-primary mb-3" href="{{ url('/r/' ~ res.name) }}">一覧へ</a>
+{% endif %}
+<div class="card" style="max-width:860px"><div class="card-body">
+  <ol class="small">
+    <li><a href="{{ url('/r/' ~ res.name ~ '/template.csv') }}">ひな形CSV</a>をダウンロード（または既存のExcelの列名をひな形に合わせる）</li>
+    <li>Excelで編集し「CSV（コンマ区切り）」または「CSV UTF-8」で保存（Shift_JIS・UTF-8どちらも読めます）</li>
+    <li>下のフォームから取り込む</li>
+  </ol>
+  <ul class="small-muted">
+    {% if res.key_field %}<li>「{{ res.field(res.key_field).label }}」が一致する行は<b>更新</b>、それ以外は新規登録します。</li>{% endif %}
+    <li>選択肢の項目はラベル（例: {% for f in res.fields if f.type == 'select' %}{% if loop.first %}{{ f.label }}＝{{ f.choices.values()|list|join('／') }}{% endif %}{% endfor %}）で入力できます。</li>
+    <li>はい/いいえ項目は 1・○・はい・有 を「あり」とみなします。日付は 2026/4/1、R8.4.1 等も可。</li>
+    <li>部署・ネットワーク区分・ベンダー・システムは名称で指定し、未登録なら自動で追加します。</li>
+  </ul>
+  <form method="post" enctype="multipart/form-data">{{ csrf() }}
+    {% if importers %}<select class="form-select mb-2" name="format"><option value="">CSV（標準）</option>{% for k, imp in importers.items() %}<option value="{{ k }}">{{ imp.label }}</option>{% endfor %}</select>{% endif %}
+    <input type="file" name="file" class="form-control mb-2" required>
+    <button class="btn btn-primary"><i class="bi bi-upload"></i> 取り込む</button>
+  </form>
+  <div class="mt-3 small"><b>使える列名:</b> {% for f in res.fields %}<code>{{ f.label }}</code>{{ '、' if not loop.last }}{% endfor %}</div>
+</div></div>
+{% endblock %}

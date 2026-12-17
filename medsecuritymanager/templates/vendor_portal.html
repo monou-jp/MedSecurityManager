@@ -1,0 +1,28 @@
+{% extends "base.html" %}{% from "macros.html" import csrf with context %}
+{% block title %}ベンダーポータル{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>ベンダーポータル</h1><div class="sub">{{ vendor.name if vendor else '所属ベンダー未設定' }}　— {{ facility_name }}</div></div>
+  <div class="actions"><a class="btn btn-primary btn-sm" href="{{ url('/r/worklogs/new') }}"><i class="bi bi-plus-lg"></i> リモート作業を記録</a></div></div>
+{% if not vendor %}<div class="alert alert-warning">管理者に所属ベンダーの設定を依頼してください。</div>{% else %}
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card mb-3"><div class="card-header">事業者確認用チェックリスト</div><div class="card-body">
+      <p class="small-muted">保守契約の範囲で対応できている項目は「はい」、契約範囲内で未対応は「いいえ」（目標日を記入）、契約範囲外は「対象外」を選んでください。</p>
+      <ul class="list-group mb-2">{% for r in rounds %}
+        <li class="list-group-item d-flex align-items-center"><a href="{{ url('/checklist/rounds/' ~ r.id) }}">{{ wareki_fy(r.fiscal_year) }} {{ r.template.edition }}</a>
+          <span class="ms-auto small">{{ '完了' if r.status == 'done' else '回答中' }}・未回答 {{ stats[r.id].blank }}</span></li>
+      {% else %}<li class="list-group-item small-muted">まだありません</li>{% endfor %}</ul>
+      <form method="post" action="{{ url('/checklist/rounds/new') }}">{{ csrf() }}<input type="hidden" name="kind" value="vendor"><input type="hidden" name="fiscal_year" value="{{ fy }}">
+        <button class="btn btn-sm btn-outline-primary">{{ wareki_fy(fy) }}の回答を開始</button></form>
+    </div></div>
+    <div class="card mb-3"><div class="card-header">登録されている接続点</div>
+      <ul class="list-group list-group-flush">{% for c in connections %}<li class="list-group-item small">{{ c.method }} {{ c.device_name or '' }} {% if not c.source_restricted %}<span class="badge text-bg-danger">接続元制限なし</span>{% endif %}</li>{% else %}<li class="list-group-item small-muted">なし</li>{% endfor %}</ul></div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card"><div class="card-header d-flex">直近のリモート作業記録 <a class="ms-auto small fw-normal" href="{{ url('/r/worklogs') }}">すべて</a></div>
+      <ul class="list-group list-group-flush">{% for l in logs %}<li class="list-group-item small"><a href="{{ url('/r/worklogs/' ~ l.id) }}">{{ l.started_at|dt }}</a> {{ l.worker }} — {{ l.purpose }}</li>{% else %}<li class="list-group-item small-muted">記録はありません</li>{% endfor %}</ul></div>
+    <p class="small-muted mt-2">保守対象として登録されている資産: {{ assets }}台（<a href="{{ url('/r/assets') }}">閲覧</a>）</p>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}アカウント{% endblock %}
+{% block content %}
+<div class="page-head"><h1>アカウント</h1></div>
+<div class="card" style="max-width:640px"><div class="card-body">
+  <div class="dl-grid">
+    <div class="k">ユーザー名</div><div>{{ user.username }}</div>
+    <div class="k">表示名</div><div>{{ user.display_name }}</div>
+    <div class="k">権限</div><div>{{ user.role_label }}{% if user.vendor %}（{{ user.vendor.name }}）{% endif %}</div>
+    <div class="k">最終ログイン</div><div>{{ user.last_login_at|dt }}</div>
+    <div class="k">パスワード変更日</div><div>{{ user.password_changed_at|dt or '—' }}</div>
+    <div class="k">二要素認証</div><div>{% if user.totp_enabled %}<span class="badge text-bg-success">有効</span>{% else %}<span class="badge text-bg-warning">未設定</span>{% endif %}</div>
+  </div>
+  <div class="mt-3 d-flex gap-2">
+    <a class="btn btn-outline-primary" href="{{ url('/account/password') }}">パスワード変更</a>
+    <a class="btn btn-outline-primary" href="{{ url('/account/2fa') }}">二要素認証の設定</a>
+  </div>
+</div></div>
+{% endblock %}

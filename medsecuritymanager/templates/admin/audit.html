@@ -1,0 +1,25 @@
+{% extends "base.html" %}{% from "macros.html" import csrf, pager with context %}
+{% block title %}操作ログ{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1><i class="bi bi-clock-history"></i> 操作ログ（監査証跡）</h1>
+  <div class="sub">誰が・いつ・何をしたかを記録します。各記録は直前の記録のハッシュを含むチェーン構造で、改ざん・削除を検出できます。</div></div>
+  <div class="actions">
+    <form method="post" action="{{ url('/admin/audit/verify') }}">{{ csrf() }}<button class="btn btn-outline-primary btn-sm"><i class="bi bi-shield-lock"></i> 改ざん検査</button></form>
+    <a class="btn btn-outline-secondary btn-sm" href="{{ url('/admin/audit/export.csv', q=request.query.get('q'), action=request.query.get('action'), **{'from': request.query.get('from'), 'to': request.query.get('to')}) }}"><i class="bi bi-download"></i> CSV</a></div></div>
+<form class="row g-2 mb-3 filters">
+  <div class="col-md-4"><input class="form-control form-control-sm" name="q" value="{{ request.query.get('q', '') }}" placeholder="内容・ユーザー・対象で検索"></div>
+  <div class="col-md-2"><select class="form-select form-select-sm" name="action"><option value="">操作：すべて</option>{% for a in actions %}<option {{ 'selected' if request.query.get('action') == a }}>{{ a }}</option>{% endfor %}</select></div>
+  <div class="col-md-2"><input type="date" class="form-control form-control-sm" name="from" value="{{ request.query.get('from', '') }}"></div>
+  <div class="col-md-2"><input type="date" class="form-control form-control-sm" name="to" value="{{ request.query.get('to', '') }}"></div>
+  <div class="col-md-2"><button class="btn btn-sm btn-outline-primary w-100">検索</button></div>
+</form>
+<div class="card"><div class="table-responsive"><table class="table table-sm mb-0 align-middle">
+  <thead><tr><th>日時</th><th>ユーザー</th><th>操作</th><th>対象</th><th>内容</th><th>IP</th></tr></thead>
+  <tbody>{% for l in logs %}<tr><td class="small text-nowrap">{{ l.at|dt }}</td><td>{{ l.username or '' }}</td>
+    <td><span class="badge {{ 'text-bg-danger' if l.action in ('delete','login_failed','login_locked') else 'text-bg-light border' }}">{{ l.action }}</span></td>
+    <td class="small">{{ l.target_type or '' }}{% if l.target_id %} #{{ l.target_id }}{% endif %}</td>
+    <td class="small">{{ l.summary or '' }}{% if l.detail and l.action == 'update' %}<details><summary class="text-primary">変更内容</summary>{% for k, v in l.detail.items() %}<div><code>{{ k }}</code>: {{ v[0] if v is sequence and v is not string else '' }} → {{ v[1] if v is sequence and v is not string and v|length > 1 else v }}</div>{% endfor %}</details>{% endif %}</td>
+    <td class="small">{{ l.ip or '' }}</td></tr>{% endfor %}</tbody>
+</table></div></div>
+<div class="d-flex align-items-center gap-3 mt-2"><span class="small-muted">{{ total }}件</span>{{ pager(page, pages, '/admin/audit', dict(q=request.query.get('q'), action=request.query.get('action'))) }}</div>
+{% endblock %}

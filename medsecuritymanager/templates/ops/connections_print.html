@@ -1,0 +1,10 @@
+{% extends "print_base.html" %}
+{% block title %}外部接続点一覧{% endblock %}
+{% block orient %}横{% endblock %}{% block page_class %}landscape{% endblock %}
+{% block head %}<style>@media print{@page{size:A4 landscape}}</style>{% endblock %}
+{% block content %}
+<h1>外部接続点（リモート保守回線・VPN機器）一覧</h1>
+<div style="font-size:9pt;margin-bottom:3mm">{{ facility_name }}　チェックリスト 2-②（リモートメンテナンスの有無の確認）・2-⑭（接続元制限）</div>
+<table style="font-size:9pt"><thead><tr><th>No</th><th>事業者</th><th>対象システム</th><th>方式</th><th>回線</th><th>装置</th><th>ファーム</th><th>接続元制限</th><th>常時接続</th><th>事前承認</th><th>最終確認</th><th>備考</th></tr></thead>
+<tbody>{% for c in conns %}<tr><td>{{ loop.index }}</td><td>{{ c.vendor.name }}</td><td>{{ c.system.name if c.system else '' }}</td><td>{{ c.method }}</td><td>{{ c.line or '' }}</td><td>{{ c.device_name or '' }}</td><td>{{ c.device_firmware or '' }}</td><td>{{ 'あり' if c.source_restricted else 'なし' }}</td><td>{{ '常時' if c.always_on else '都度' }}</td><td>{{ '要' if c.approval_required else '不要' }}</td><td>{{ c.last_reviewed_on|d }}</td><td>{{ c.note or '' }}</td></tr>{% endfor %}</tbody></table>
+{% endblock %}

@@ -1,0 +1,12 @@
+{% from "macros.html" import csrf with context %}
+<tr id="vm-{{ m.id }}">
+  <td class="small"><div class="fw-semibold">{{ m.vuln.vuln_id }}</div>{{ m.vuln.published_on|d }}</td>
+  <td><div>{{ m.vuln.title|truncate(80) }}</div><div class="small-muted">{{ m.vuln.product or '' }}{% if m.vuln.cvss %}・CVSS {{ m.vuln.cvss }}{% endif %}{% if m.vuln.severity %}（{{ m.vuln.severity }}）{% endif %}{% if m.vuln.url %}・{{ m.vuln.url }}{% endif %}</div></td>
+  <td><a href="{{ url('/r/assets/' ~ m.asset.id) }}">{{ m.asset.name }}</a><div class="small-muted">{{ m.matched_by or '' }}</div></td>
+  <td style="min-width:16rem">{% if has_perm('vulns.edit') %}
+    <form class="d-flex gap-1" hx-post="{{ url('/vulns/match/' ~ m.id) }}" hx-target="#vm-{{ m.id }}" hx-swap="outerHTML" hx-trigger="change">{{ csrf() }}
+      <select class="form-select form-select-sm" name="status" style="width:7rem">{% for k, l in VULN_STATUS.items() %}<option value="{{ k }}" {{ 'selected' if m.status == k }}>{{ l }}</option>{% endfor %}</select>
+      <input class="form-control form-control-sm" name="note" value="{{ m.note or '' }}" placeholder="判断・対応内容"></form>
+    {% if saved %}<span class="saved-flash">保存しました</span>{% endif %}
+    {% else %}{{ VULN_STATUS[m.status] }} {{ m.note or '' }}{% endif %}</td>
+</tr>

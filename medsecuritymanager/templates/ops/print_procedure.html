@@ -1,0 +1,16 @@
+{% extends "print_base.html" %}
+{% block title %}{{ p.title }}{% endblock %}
+{% block content %}
+<div class="poster">
+<div style="font-size:10pt">{{ PROCEDURE_CATEGORIES.get(p.category) }}</div>
+<h1>{{ p.title }}</h1>
+{% for kind, text in lines %}
+  {% if kind == 'h' %}<h2 style="font-size:14pt;margin:5mm 0 1mm;border-bottom:2px solid #17384f">{{ text }}</h2>
+  {% elif kind == 'c' %}<div class="step"><span class="box"></span><span>{{ text }}</span></div>
+  {% else %}<p style="font-size:12pt">{{ text }}</p>{% endif %}
+{% endfor %}
+{% if contacts %}<div style="margin-top:6mm;border:2px solid #000;padding:2mm 3mm"><b>連絡先</b>
+  {% for c in contacts %}<div style="font-size:12pt">{{ c.role or c.organization }}　{{ c.name or '' }}　<b>{{ c.phone or '' }}</b></div>{% endfor %}</div>{% endif %}
+<div style="font-size:8.5pt;margin-top:3mm">担当: {{ p.owner or '' }}　更新: {{ p.updated_at|d }}</div>
+</div>
+{% endblock %}

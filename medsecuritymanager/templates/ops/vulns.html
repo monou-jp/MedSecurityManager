@@ -1,0 +1,29 @@
+{% extends "base.html" %}{% from "macros.html" import csrf with context %}
+{% block title %}脆弱性情報{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1><i class="bi bi-shield-exclamation"></i> 脆弱性情報と資産台帳の照合</h1>
+  <div class="sub">本システムは外部と通信しません。JVN iPedia 等で入手した脆弱性情報（CSV／JVN の RSS・XML）を取り込み、資産台帳の機種・OS・ファーム・ソフトと照合します（2-⑥）。</div></div></div>
+<div class="row g-3">
+  <div class="col-xl-8">
+    <div class="d-flex gap-1 mb-2">{% for k, l in [('open','未対応'),('new','未確認'),('doing','対応中'),('na','影響なし'),('done','対応済'),('all','すべて')] %}<a class="btn btn-sm {{ 'btn-primary' if status == k else 'btn-outline-secondary' }}" href="{{ url('/vulns', status=k) }}">{{ l }}</a>{% endfor %}</div>
+    <div class="card"><div class="table-responsive"><table class="table table-sm mb-0 align-middle">
+      <thead><tr><th>ID・公開日</th><th>脆弱性</th><th>該当しうる資産</th><th>対応状況</th></tr></thead>
+      <tbody>{% for m in matches %}{% include "ops/_vuln_row.html" %}{% else %}<tr><td colspan="4" class="empty">該当する照合結果はありません</td></tr>{% endfor %}</tbody>
+    </table></div></div>
+    <p class="small-muted mt-2">照合は製品名の文字列一致による「候補」です。影響の有無は製品のバージョンやベンダーの公表情報で判断し、判断理由を記録してください。</p>
+  </div>
+  <div class="col-xl-4">
+    {% if has_perm('vulns.edit') %}
+    <div class="card mb-3"><div class="card-header">脆弱性情報の取込</div><div class="card-body">
+      <form method="post" enctype="multipart/form-data" action="{{ url('/vulns/import') }}">{{ csrf() }}
+        <input type="file" name="file" accept=".csv,.txt,.xml,.rdf,.rss" class="form-control form-control-sm mb-2" required>
+        <button class="btn btn-primary btn-sm w-100"><i class="bi bi-upload"></i> 取り込んで照合</button></form>
+      <div class="form-text">CSVの列名例: ID, タイトル, 製品, ベンダ, CVSS, 深刻度, 公開日, URL, 概要。インターネットに接続できる別のPCでダウンロードしたファイルを持ち込んでください。</div>
+      <form method="post" action="{{ url('/vulns/rematch') }}" class="mt-2">{{ csrf() }}<button class="btn btn-outline-secondary btn-sm w-100">資産台帳と再照合</button></form>
+    </div></div>
+    {% endif %}
+    <div class="card"><div class="card-header">取込済みの脆弱性情報（{{ total }}件）</div>
+      <ul class="list-group list-group-flush">{% for v in recent %}<li class="list-group-item small"><b>{{ v.vuln_id }}</b> {{ v.title|truncate(50) }}<div class="small-muted">{{ v.product or '' }} {{ v.published_on|d }}</div></li>{% else %}<li class="list-group-item small-muted">まだありません</li>{% endfor %}</ul></div>
+  </div>
+</div>
+{% endblock %}

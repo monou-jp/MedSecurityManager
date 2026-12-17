@@ -1,0 +1,11 @@
+{
+  "assets": [
+    {"name": "lease_no", "label": "リース契約番号", "type": "text", "list": false},
+    {"name": "lease_end", "label": "リース満了日", "type": "date", "list": true},
+    {"name": "antivirus", "label": "ウイルス対策ソフト", "type": "select",
+     "choices": {"defender": "Microsoft Defender", "other": "その他", "none": "なし"}}
+  ],
+  "vendors": [
+    {"name": "role_table", "label": "役割分担確認表の取り交わし", "type": "bool"}
+  ]
+}

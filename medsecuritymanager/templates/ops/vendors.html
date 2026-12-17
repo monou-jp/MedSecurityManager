@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}ベンダー・外部接続{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1><i class="bi bi-plug"></i> ベンダー・外部接続</h1>
+  <div class="sub">保守事業者の連絡先、リモート保守回線・VPN機器（外部接続点）、リモート作業記録、MDS/SDS を管理します（2-②・2-③・2-⑭）。</div></div>
+  <div class="actions">
+    {% if has_perm('vendors.edit') %}<a class="btn btn-primary btn-sm" href="{{ url('/r/vendors/new') }}"><i class="bi bi-plus-lg"></i> ベンダー追加</a>
+    <a class="btn btn-outline-primary btn-sm" href="{{ url('/r/connections/new', back='/vendors') }}"><i class="bi bi-router"></i> 接続点を追加</a>{% endif %}
+    {% if has_perm('worklog.edit') %}<a class="btn btn-outline-primary btn-sm" href="{{ url('/r/worklogs/new', back='/vendors') }}"><i class="bi bi-journal-plus"></i> 作業記録</a>{% endif %}
+    <a class="btn btn-outline-secondary btn-sm" href="{{ url('/vendors/connections/print') }}"><i class="bi bi-printer"></i> 接続点一覧</a></div></div>
+<div class="card mb-3"><div class="card-header">保守ベンダー</div>
+  <div class="table-responsive"><table class="table table-hover mb-0 align-middle">
+  <thead><tr><th>事業者</th><th>電話／緊急連絡先</th><th>契約期限</th><th>管理責任者</th><th>事業者確認用</th><th>MDS/SDS</th></tr></thead>
+  <tbody>{% for v in vendors %}<tr style="cursor:pointer" onclick="location.href='{{ url('/r/vendors/' ~ v.id) }}'">
+    <td class="fw-semibold">{{ v.name }}<div class="small-muted">{{ v.contact_person or '' }}</div></td>
+    <td class="small">{{ v.phone or '' }}<br>{{ v.emergency_phone or '' }}</td>
+    <td class="small {{ 'text-danger' if v.contract_until and v.contract_until < today }}">{{ v.contract_until|d }}</td>
+    <td>{{ '○' if v.has_manager else '—' }}</td><td class="small">{{ ('回収 ' ~ v.checklist_collected_on|d) if v.checklist_collected_on else '未回収' }}</td>
+    <td class="small">{% for m in mds[v.id] %}<span class="{{ 'text-danger' if m.review_due and m.review_due < today }}">{{ m.product or m.doc_type }}</span>{{ '、' if not loop.last }}{% else %}<span class="text-warning-emphasis">未回収</span>{% endfor %}</td></tr>
+  {% else %}<tr><td colspan="6" class="empty">未登録</td></tr>{% endfor %}</tbody></table></div></div>
+<div class="card mb-3"><div class="card-header d-flex">外部接続点（リモート保守回線・VPN機器） <a class="ms-auto small fw-normal" href="{{ url('/r/connections') }}">一覧</a></div>
+  <div class="table-responsive"><table class="table table-sm table-hover mb-0 align-middle">
+  <thead><tr><th>事業者</th><th>方式</th><th>装置・ファーム</th><th>接続元制限</th><th>常時接続</th><th>事前承認</th><th>最終確認</th></tr></thead>
+  <tbody>{% for c in conns %}<tr style="cursor:pointer" onclick="location.href='{{ url('/r/connections/' ~ c.id) }}'"><td>{{ c.vendor.name }}</td><td>{{ c.method }}</td><td class="small">{{ c.device_name or '' }} {{ c.device_firmware or '' }}</td>
+    <td>{% if c.source_restricted %}<span class="badge text-bg-success">あり</span>{% else %}<span class="badge text-bg-danger">なし</span>{% endif %}</td>
+    <td>{{ '常時' if c.always_on else '都度' }}</td><td>{{ '要' if c.approval_required else '不要' }}</td><td class="small">{{ c.last_reviewed_on|d or '未確認' }}</td></tr>
+  {% else %}<tr><td colspan="7" class="empty">未登録。保守事業者に「リモート保守している機器」を確認して登録しましょう（2-②）。</td></tr>{% endfor %}</tbody></table></div></div>
+{% if logs %}<div class="card"><div class="card-header d-flex">直近のリモート作業記録 <a class="ms-auto small fw-normal" href="{{ url('/r/worklogs') }}">一覧</a></div>
+  <ul class="list-group list-group-flush">{% for l in logs %}<li class="list-group-item small"><a href="{{ url('/r/worklogs/' ~ l.id) }}">{{ l.started_at|dt }}</a>　{{ l.vendor.name }}／{{ l.worker }} — {{ l.purpose|truncate(50) }}{% if l.approved_by %}<span class="small-muted">（承認 {{ l.approved_by }}）</span>{% endif %}</li>{% endfor %}</ul></div>{% endif %}
+{% endblock %}

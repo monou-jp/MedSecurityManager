@@ -1,0 +1,38 @@
+{% extends "base.html" %}{% from "macros.html" import csrf with context %}
+{% block title %}チェックリスト {{ wareki_fy(rnd.fiscal_year) }}{% endblock %}
+{% block head %}<style>[x-cloak]{display:none!important}</style>{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><div class="sub"><a href="{{ url('/checklist') if user.role != 'vendor' else url('/vendor-portal') }}">チェックリスト</a>　{{ rnd.template.edition }}</div>
+    <h1>{{ wareki_fy(rnd.fiscal_year) }} {{ '事業者確認用' if rnd.vendor else '医療機関確認用' }}（{{ rnd.round_no }}回目）{% if rnd.vendor %} — {{ rnd.vendor.name }}{% endif %}</h1>
+    <div class="sub">{{ rnd.template.title }}　{% if rnd.status == 'done' %}<span class="badge text-bg-success">完了 {{ rnd.completed_on|d }}</span>{% else %}<span class="badge text-bg-warning">回答中</span>{% endif %}</div></div>
+  <div class="actions">
+    <a class="btn btn-outline-secondary btn-sm" href="{{ url('/checklist/rounds/' ~ rnd.id ~ '/print') }}"><i class="bi bi-printer"></i> 提出用に印刷</a>
+    <a class="btn btn-outline-secondary btn-sm" href="{{ url('/checklist/rounds/' ~ rnd.id ~ '/export.csv') }}"><i class="bi bi-download"></i> CSV</a>
+    {% if has_perm('tasks.edit') and stats.no %}<form method="post" action="{{ url('/checklist/rounds/' ~ rnd.id ~ '/tasks') }}">{{ csrf() }}<button class="btn btn-outline-primary btn-sm"><i class="bi bi-list-check"></i> 「いいえ」を改善タスク化</button></form>{% endif %}
+  </div>
+</div>
+{% include "checklist/_stats.html" %}
+{% if rnd.template.note %}<details class="mb-3 small"><summary class="text-primary">記入にあたっての注意（{{ rnd.template.edition }}）</summary><div class="p-2 bg-white border rounded mt-1">{{ rnd.template.note }}<div class="small-muted mt-1">出典: {{ rnd.template.source }}／{{ rnd.template.guideline }}</div></div></details>{% endif %}
+{% if editable %}
+<form method="post" action="{{ url('/checklist/rounds/' ~ rnd.id ~ '/bulkdate') }}" class="d-flex flex-wrap gap-2 align-items-center mb-3 small">{{ csrf() }}
+  回答済み項目の確認日を <input type="date" name="date" value="{{ today|d('%Y-%m-%d') }}" class="form-control form-control-sm" style="width:auto"> に <button class="btn btn-sm btn-outline-secondary">一括設定</button>
+  <span class="small-muted">回答を選ぶと自動保存されます（確認日が空なら今日の日付が入ります）。</span>
+</form>
+{% endif %}
+{% set ns = namespace(sec=None) %}
+{% for a in answers %}
+  {% if a.item.section_no != ns.sec %}{% set ns.sec = a.item.section_no %}<h2 class="h6 fw-bold mt-4 mb-2">{{ a.item.section_no }}. {{ a.item.section }}</h2>{% endif %}
+  {% with atts = atts[a.id], saved = False %}{% include "checklist/_item.html" %}{% endwith %}
+{% endfor %}
+<div class="card mt-4"><div class="card-body d-flex flex-wrap gap-2 align-items-center">
+  {% if editable %}
+  <form method="post" action="{{ url('/checklist/rounds/' ~ rnd.id ~ '/status') }}" class="d-flex flex-wrap gap-2 align-items-center">{{ csrf() }}<input type="hidden" name="action" value="complete">
+    確認者 <input class="form-control form-control-sm" name="checker" value="{{ rnd.checker or user.display_name }}" style="width:16rem">
+    <button class="btn btn-primary btn-sm"><i class="bi bi-check2-all"></i> この回の点検を完了する</button></form>
+  {% elif rnd.status == 'done' and (has_perm('checklist.edit') and not rnd.vendor or has_perm('vendor_checklist.edit') and rnd.vendor) and user.role != 'vendor' %}
+  <form method="post" action="{{ url('/checklist/rounds/' ~ rnd.id ~ '/status') }}">{{ csrf() }}<input type="hidden" name="action" value="reopen"><button class="btn btn-outline-secondary btn-sm">編集を再開する</button></form>
+  {% endif %}
+  {% if has_perm('admin') %}<form method="post" action="{{ url('/checklist/rounds/' ~ rnd.id ~ '/delete') }}" class="ms-auto" data-confirm="この回の回答をすべて削除しますか？">{{ csrf() }}<button class="btn btn-link text-danger btn-sm">この回を削除</button></form>{% endif %}
+</div></div>
+{% endblock %}

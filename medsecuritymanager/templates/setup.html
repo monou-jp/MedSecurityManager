@@ -1,0 +1,65 @@
+{% extends "base.html" %}{% from "macros.html" import csrf with context %}
+{% block title %}初期設定{% endblock %}
+{% block content %}
+<div class="mx-auto" style="max-width:760px">
+  <div class="text-center my-3"><div class="fs-4 fw-bold"><i class="bi bi-shield-check"></i> {{ app_name }} 初期設定</div>
+    <div class="small-muted">5分ほどで使い始められます。あとから設定画面でいつでも変更できます。</div></div>
+  <div class="stepper">{% for s in steps %}<span class="s {{ 'cur' if loop.index == step else 'done' if loop.index < step }}">{{ loop.index }}. {{ s }}</span>{% endfor %}</div>
+  <div class="card"><div class="card-body p-4">
+  {% if step == 1 %}
+    {% for e in errors %}<div class="alert alert-danger py-1">{{ e }}</div>{% endfor %}
+    <form method="post">{{ csrf() }}
+      <h2 class="h6 fw-bold">施設</h2>
+      <div class="row">
+        <div class="col-md-7 mb-3"><label class="form-label">施設名 <span class="text-danger">*</span></label><input class="form-control" name="facility_name" value="{{ form.facility_name }}" required placeholder="例: 医療法人○○会 ○○病院"></div>
+        <div class="col-md-3 mb-3"><label class="form-label">種別</label>
+          <select class="form-select" name="facility_type">{% for k,v in [('病院','病院'),('有床診療所','有床診療所'),('無床診療所','無床診療所'),('歯科診療所','歯科診療所'),('薬局','薬局')] %}<option {{ 'selected' if form.facility_type == k }}>{{ v }}</option>{% endfor %}</select></div>
+        <div class="col-md-2 mb-3"><label class="form-label">病床数</label><input class="form-control" name="beds" value="{{ form.beds }}"></div>
+      </div>
+      <h2 class="h6 fw-bold mt-2">最初の管理者</h2>
+      <div class="row">
+        <div class="col-md-6 mb-3"><label class="form-label">ユーザー名 <span class="text-danger">*</span></label><input class="form-control" name="username" value="{{ form.username }}" required autocomplete="username"></div>
+        <div class="col-md-6 mb-3"><label class="form-label">表示名</label><input class="form-control" name="display_name" value="{{ form.display_name }}" placeholder="例: 情報システム室 山田"></div>
+        <div class="col-md-6 mb-3"><label class="form-label">パスワード <span class="text-danger">*</span></label><input class="form-control" type="password" name="password" required autocomplete="new-password"></div>
+        <div class="col-md-6 mb-3"><label class="form-label">パスワード（確認）</label><input class="form-control" type="password" name="password2" required autocomplete="new-password"></div>
+      </div>
+      <div class="form-text mb-3">英字と数字を混在させた {{ settings.password_min_length }} 文字以上。設定後、二要素認証の有効化をおすすめします。</div>
+      {% if settings.setup_token %}
+      <div class="mb-3"><label class="form-label">セットアップトークン <span class="text-danger">*</span></label><input class="form-control" type="password" name="setup_token" required autocomplete="off">
+        <div class="form-text">config.ini の [security] setup_token（または環境変数 MSM_SECURITY_SETUP_TOKEN）に設定した値</div></div>
+      {% endif %}
+      <button class="btn btn-primary">次へ</button>
+    </form>
+  {% elif step == 2 %}
+    <form method="post">{{ csrf() }}
+      <h2 class="h6 fw-bold">部署（1行に1つ）</h2>
+      <p class="small-muted">資産の管理部署・職員名簿・アカウント突合に使います。よくある部署を入れてあるので、施設に合わせて書き換えてください。</p>
+      <textarea class="form-control mb-3" rows="12" name="departments">{{ departments }}</textarea>
+      <button class="btn btn-primary">登録して次へ</button>
+    </form>
+  {% elif step == 3 %}
+    <h2 class="h6 fw-bold">職員（アカウント棚卸しの突合に使います）</h2>
+    <p class="small-muted">登録済み: {{ staff_count }}名。Excelの職員名簿から「職員番号,氏名,部署,職種」の列をコピーして貼り付けるか、CSVを選択してください。あとから「職員名簿」画面でCSV取込もできます。</p>
+    <form method="post" enctype="multipart/form-data">{{ csrf() }}
+      <textarea class="form-control mb-2" rows="8" name="staff_lines" placeholder="1001,山田 太郎,診療部,医師&#10;1002,佐藤 花子,看護部,看護師"></textarea>
+      <input type="file" name="file" accept=".csv,.txt" class="form-control mb-3">
+      <div class="d-flex gap-2">
+        <button class="btn btn-outline-primary" name="add" value="1">登録</button>
+        <button class="btn btn-primary" name="next" value="1">登録して次へ</button>
+        <button class="btn btn-link ms-auto" name="skip" value="1">あとで登録する</button>
+      </div>
+    </form>
+  {% elif step == 4 %}
+    <form method="post">{{ csrf() }}
+      <h2 class="h6 fw-bold">医療情報システム安全管理責任者（チェックリスト 1-①）</h2>
+      <input class="form-control mb-3" name="security_manager" value="{{ manager }}" placeholder="例: 副院長 山田 太郎">
+      <h2 class="h6 fw-bold">主な医療情報システム（1行に「名称,分類」）</h2>
+      <textarea class="form-control mb-3" rows="5" name="systems" placeholder="電子カルテ,電子カルテ&#10;レセコン,医事会計&#10;PACS,画像管理&#10;Windowsドメイン（AD）,認証基盤"></textarea>
+      <div class="form-check mb-2"><input class="form-check-input" type="checkbox" name="zones" value="1" id="z" checked><label class="form-check-label" for="z">標準のネットワーク区分（電子カルテ系・医療機器系・インターネット系・オン資・保守接続）を登録</label></div>
+      <div class="form-check mb-3"><input class="form-check-input" type="checkbox" name="bcp" value="1" id="b" checked><label class="form-check-label" for="b">連絡体制表・初動対応手順・紙運用切替手順のひな形を登録</label></div>
+      <button class="btn btn-primary">完了してダッシュボードへ</button>
+    </form>
+  {% endif %}
+  </div></div>
+</div>
+{% endblock %}

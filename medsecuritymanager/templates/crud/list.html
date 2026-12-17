@@ -1,0 +1,47 @@
+{% extends "base.html" %}{% from "macros.html" import pager with context %}
+{% block title %}{{ res.title }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1><i class="bi bi-{{ res.icon }}"></i> {{ res.title }}</h1>{% if res.description %}<div class="sub">{{ res.description }}</div>{% endif %}</div>
+  <div class="actions">
+    {% if can_edit %}<a class="btn btn-primary btn-sm" href="{{ url('/r/' ~ res.name ~ '/new', **active) }}"><i class="bi bi-plus-lg"></i> 新規登録</a>{% endif %}
+    {% if res.csv %}
+    <div class="btn-group btn-group-sm">
+      <a class="btn btn-outline-secondary" href="{{ url('/r/' ~ res.name ~ '/export.csv', q=kw, **active) }}"><i class="bi bi-download"></i> CSV出力</a>
+      {% if can_edit %}<a class="btn btn-outline-secondary" href="{{ url('/r/' ~ res.name ~ '/import') }}"><i class="bi bi-upload"></i> CSV取込</a>{% endif %}
+    </div>{% endif %}
+    {% if res.printable %}<a class="btn btn-outline-secondary btn-sm" href="{{ url('/r/' ~ res.name ~ '/print', q=kw, **active) }}"><i class="bi bi-printer"></i> 印刷</a>{% endif %}
+  </div>
+</div>
+<form class="filters row g-2 mb-3" method="get">
+  {% if res.search %}<div class="col-12 col-md-4"><input class="form-control form-control-sm" name="q" value="{{ kw }}" placeholder="キーワード検索"></div>{% endif %}
+  {% for name in res.filters %}{% set f = res.field(name) %}
+  <div class="col-6 col-md-2"><select class="form-select form-select-sm" name="{{ name }}" onchange="this.form.submit()">
+    <option value="">{{ f.label }}：すべて</option>
+    {% if f.type == 'bool' %}<option value="1" {{ 'selected' if active.get(name) == '1' }}>あり</option><option value="0" {{ 'selected' if active.get(name) == '0' }}>なし</option>
+    {% else %}{% for k, label in f.options() %}<option value="{{ k }}" {{ 'selected' if active.get(name) == k|string }}>{{ label }}</option>{% endfor %}{% endif %}
+  </select></div>{% endfor %}
+  <div class="col-auto"><button class="btn btn-sm btn-outline-primary">検索</button>{% if kw or active %} <a class="btn btn-sm btn-link" href="{{ url('/r/' ~ res.name) }}">クリア</a>{% endif %}</div>
+</form>
+<div class="card">
+  <div class="table-responsive"><table class="table table-hover table-sm mb-0 align-middle">
+    <thead><tr>{% for c in cols %}<th><a class="text-reset text-decoration-none" href="{{ url('/r/' ~ res.name, q=kw, sort=('-' ~ c.name if sort == c.name else c.name), **active) }}">{{ c.label }}{% if sort.lstrip('-') == c.name %} <i class="bi bi-caret-{{ 'down' if sort.startswith('-') else 'up' }}-fill"></i>{% endif %}</a></th>{% endfor %}</tr></thead>
+    <tbody>
+    {% for o in rows %}
+    <tr style="cursor:pointer" onclick="location.href='{{ url('/r/' ~ res.name ~ '/' ~ o.id) }}'">
+      {% for c in cols %}{% set v = c.display(o) %}
+      <td class="{{ 'fw-semibold' if loop.first }}">
+        {% if c.type == 'date' and c.raw(o) and c.name in ('eos_date','due_on','review_due','contract_until') %}{% set left = c.raw(o)|days %}<span class="{{ 'text-danger fw-semibold' if left < 0 else 'text-warning-emphasis' if left <= 180 and c.name == 'eos_date' }}">{{ v }}</span>
+        {% elif c.name == 'status' and res.name == 'tasks' %}<span class="badge {{ {'todo':'text-bg-light border','doing':'text-bg-info','hold':'text-bg-secondary','done':'text-bg-success'}[c.raw(o)] }}">{{ v }}</span>
+        {% elif c.name == 'progress' %}<div class="d-flex align-items-center gap-1"><div class="meter" style="width:70px"><span style="width:{{ c.raw(o) or 0 }}%"></span></div><span class="small">{{ c.raw(o) or 0 }}%</span></div>
+        {% elif c.name == 'result' and res.name == 'backup_checks' %}<span class="badge {{ 'text-bg-success' if c.raw(o) == 'ok' else 'text-bg-danger' }}">{{ v }}</span>
+        {% elif c.name == 'source_restricted' and not c.raw(o) %}<span class="badge text-bg-danger">なし</span>
+        {% else %}{{ v|truncate(60) }}{% endif %}
+      </td>{% endfor %}
+    </tr>
+    {% else %}<tr><td colspan="{{ cols|length }}" class="empty">登録がありません{% if can_edit %}。「新規登録」または「CSV取込」から登録してください{% endif %}</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</div>
+<div class="d-flex align-items-center mt-2 gap-3"><span class="small-muted">{{ total }}件</span>{{ pager(page, pages, '/r/' ~ res.name, dict(q=kw, sort=sort, **active)) }}</div>
+{% endblock %}

@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}バックアップ{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1><i class="bi bi-hdd-stack"></i> バックアップ確認記録</h1>
+  <div class="sub">対象ごとに方式・世代・オフライン保管を登録し、定期確認と復元テストを記録します（チェックリスト 3-②）。</div></div>
+  <div class="actions">
+    {% if has_perm('backups.edit') %}<a class="btn btn-primary btn-sm" href="{{ url('/r/backup_targets/new') }}"><i class="bi bi-plus-lg"></i> 対象を追加</a>{% endif %}
+    <a class="btn btn-outline-secondary btn-sm" href="{{ url('/backups/print') }}"><i class="bi bi-printer"></i> 年度の確認記録を印刷</a>
+    <a class="btn btn-outline-secondary btn-sm" href="{{ url('/r/backup_checks') }}">確認記録一覧</a></div></div>
+<div class="row g-3">
+{% for t in targets %}{% set s = status[t.id] %}
+  <div class="col-md-6 col-xl-4"><div class="card h-100 border-{{ 'danger' if s.state == 'danger' else 'warning' if s.state == 'warning' else 'success' }}" style="border-top-width:4px">
+    <div class="card-body">
+      <div class="d-flex align-items-start"><a class="fw-bold fs-6 text-reset" href="{{ url('/r/backup_targets/' ~ t.id) }}">{{ t.name }}</a>
+        <span class="ms-auto badge {{ 'text-bg-danger' if s.state == 'danger' else 'text-bg-warning' if s.state == 'warning' else 'text-bg-success' }}">{{ {'danger':'要対応','warning':'注意','ok':'正常'}[s.state] }}</span></div>
+      <div class="small-muted mb-2">{{ t.method or '' }}</div>
+      <div class="d-flex flex-wrap gap-1 mb-2">
+        <span class="badge {{ 'text-bg-light border' if t.generations >= 3 else 'text-bg-warning' }}">{{ t.generations }}世代</span>
+        <span class="badge {{ 'text-bg-light border' if t.offline else 'text-bg-warning' }}">オフライン{{ 'あり' if t.offline else 'なし' }}</span>
+        {% if t.immutable %}<span class="badge text-bg-light border">改ざん不可</span>{% endif %}
+        {% if t.rto_hours %}<span class="badge text-bg-light border">RTO {{ t.rto_hours }}h</span>{% endif %}
+      </div>
+      <div class="small">
+        最終確認: {% if s.last %}{{ s.last.checked_on|d }} {% if s.last.result == 'ng' %}<span class="text-danger fw-bold">異常</span>{% endif %}{% else %}<span class="text-danger">記録なし</span>{% endif %}
+        （次回 <span class="{{ 'text-danger fw-bold' if s.due and s.due < today }}">{{ s.due|d or '—' }}</span>）<br>
+        復元テスト: {{ s.last_restore.checked_on|d if s.last_restore else '未実施' }}{% if s.rdue %}（次回 {{ s.rdue|d }}）{% endif %}
+      </div>
+    </div>
+    {% if has_perm('backups.edit') %}<div class="card-footer bg-white d-flex gap-2">
+      <a class="btn btn-sm btn-primary" href="{{ url('/r/backup_checks/new', target=t.id, back='/backups') }}"><i class="bi bi-check2-square"></i> 確認を記録</a>
+      <a class="btn btn-sm btn-outline-secondary" href="{{ url('/r/backup_checks/new', target=t.id, is_restore_test=1, back='/backups') }}">復元テストを記録</a></div>{% endif %}
+  </div></div>
+{% else %}<div class="col-12"><div class="card empty">バックアップ対象が未登録です</div></div>{% endfor %}
+</div>
+<div class="card mt-3"><div class="card-header">最近の確認記録</div>
+  <div class="table-responsive"><table class="table table-sm table-hover mb-0">
+  <thead><tr><th>確認日</th><th>対象</th><th>確認者</th><th>結果</th><th>復元テスト</th><th>備考</th></tr></thead>
+  <tbody>{% for c in recent %}<tr style="cursor:pointer" onclick="location.href='{{ url('/r/backup_checks/' ~ c.id) }}'"><td>{{ c.checked_on|d }}</td><td>{{ c.target.name }}</td><td>{{ c.checker }}</td>
+    <td><span class="badge {{ 'text-bg-success' if c.result == 'ok' else 'text-bg-danger' }}">{{ '正常' if c.result == 'ok' else '異常' }}</span></td><td>{{ c.restore_result or ('実施' if c.is_restore_test else '') }}</td><td class="small">{{ (c.note or '')|truncate(40) }}</td></tr>{% endfor %}</tbody>
+  </table></div></div>
+{% endblock %}

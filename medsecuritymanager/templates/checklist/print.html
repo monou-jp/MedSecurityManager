@@ -1,0 +1,37 @@
+{% extends "print_base.html" %}
+{% block title %}チェックリスト {{ wareki_fy(rnd.fiscal_year) }}{% endblock %}
+{% block tools %}<a style="color:#5eead4;margin-left:auto" href="?notes={{ '0' if with_notes else '1' }}">{{ '備考・根拠資料欄を外す' if with_notes else '備考・根拠資料欄を付ける' }}</a>{% endblock %}
+{% block content %}
+<div style="display:flex;justify-content:space-between;align-items:start">
+  <div>
+    <div style="font-size:9pt">{{ rnd.template.edition }}</div>
+    {% set tparts = rnd.template.title.split('（', 1) %}<h1>{{ tparts[0] }}{% if tparts|length > 1 %}<br><span style="font-size:11pt">（{{ tparts[1] }}</span>{% endif %}</h1>
+  </div>
+  <table style="width:auto;font-size:9pt"><tr><th>{{ '事業者名' if rnd.vendor else '施設名' }}</th><td style="min-width:55mm">{{ rnd.vendor.name if rnd.vendor else facility_name }}</td></tr>
+    <tr><th>年度・回</th><td>{{ wareki_fy(rnd.fiscal_year) }} {{ rnd.round_no }}回目</td></tr>
+    <tr><th>確認者</th><td>{{ rnd.checker or '' }}</td></tr>
+    {% if not rnd.vendor %}<tr><th>安全管理責任者</th><td>{{ manager }}</td></tr>{% endif %}</table>
+</div>
+<div style="font-size:8.5pt;margin:2mm 0">{% if rnd.vendor %}「はい」=保守契約範囲内で事業者側が対応済、「いいえ」=契約範囲内で未対応（対応目標日を記入）、「対象外」=契約範囲外（医療機関側が責任を負う）{% else %}「いいえ」の場合は対応目標日を記入。{% endif %}</div>
+<table style="font-size:9pt">
+  <thead><tr><th style="width:9%">区分</th><th style="width:7%">番号</th><th>チェック項目</th><th style="width:{{ '17%' if rnd.vendor else '12%' }}">回答</th><th style="width:11%">確認日</th><th style="width:11%">目標日</th>{% if with_notes %}<th style="width:20%">備考・根拠資料</th>{% endif %}</tr></thead>
+  <tbody>
+  {% set ns = namespace(sec=None, scope=None) %}
+  {% for a in answers %}{% set it = a.item %}
+  {% if it.scope and it.scope != ns.scope and it.section_no == 2 and it.code not in ('2-①','2-②','2-③') %}{% set ns.scope = it.scope %}
+  <tr><td style="border-top:0;border-bottom:0"></td><td colspan="{{ 6 if with_notes else 5 }}" style="background:#f6f6f6;font-size:8.5pt">{{ it.scope }}について、以下を実施している。</td></tr>{% endif %}
+  <tr class="avoid-break">
+    <td style="font-size:8.5pt">{% if it.section_no != ns.sec %}{% set ns.sec = it.section_no %}{{ it.section_no }}<br>{{ it.section }}{% endif %}</td>
+    <td>{{ it.code.split('-')[1] if '-' in it.code else it.code }}</td>
+    <td>{{ it.text }}</td>
+    <td style="text-align:center;white-space:nowrap">
+      {% for k, label in [('yes','はい'),('no','いいえ')] + ([('na','対象外')] if it.allow_na else []) %}{% if a.answer == k %}<span class="circle">{{ label }}</span>{% else %}{{ label }}{% endif %}{{ '・' if not loop.last }}{% endfor %}</td>
+    <td style="text-align:center">{{ a.checked_on|d }}</td>
+    <td style="text-align:center">{{ a.target_on|d if a.answer == 'no' else '' }}</td>
+    {% if with_notes %}<td style="font-size:8pt">{{ a.note or '' }}{% if atts[a.id] %}<br>[資料] {% for f in atts[a.id] %}{{ f.original_name }}{{ '、' if not loop.last }}{% endfor %}{% endif %}</td>{% endif %}
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+<div style="font-size:8pt;margin-top:2mm;color:#333">出典: {{ rnd.template.source }}。各項目の考え方はチェックリストマニュアルを参照。</div>
+{% endblock %}

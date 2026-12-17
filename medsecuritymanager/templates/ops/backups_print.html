@@ -1,0 +1,14 @@
+{% extends "print_base.html" %}
+{% block title %}バックアップ確認記録{% endblock %}
+{% block content %}
+<h1>バックアップ確認記録（{{ wareki_fy(fy) }}）</h1>
+<div style="font-size:9pt;margin-bottom:3mm">{{ facility_name }}</div>
+{% for t in targets %}
+<div class="avoid-break" style="margin-bottom:5mm">
+<table style="font-size:9pt"><tr><th style="width:18%">対象</th><td><b>{{ t.name }}</b>{% if t.system %}（{{ t.system.name }}）{% endif %}</td><th style="width:14%">方式</th><td>{{ t.method or '' }}</td></tr>
+<tr><th>世代・保管</th><td>{{ t.generations }}世代／オフライン{{ 'あり' if t.offline else 'なし' }}{{ '／改ざん不可' if t.immutable }}／{{ t.storage_location or '' }}</td><th>周期</th><td>確認 {{ t.check_interval_days }}日・復元 {{ t.restore_test_interval_days }}日</td></tr></table>
+<table style="font-size:8.5pt;margin-top:1mm"><tr><th style="width:14%">確認日</th><th style="width:14%">確認者</th><th style="width:8%">結果</th><th style="width:10%">世代</th><th style="width:10%">オフライン</th><th style="width:20%">復元テスト</th><th>備考</th></tr>
+{% for c in checks[t.id] %}<tr><td>{{ c.checked_on|d }}</td><td>{{ c.checker }}</td><td>{{ '正常' if c.result == 'ok' else '異常' }}</td><td>{{ '○' if c.generations_ok else '×' }}</td><td>{{ '○' if c.offline_ok else '×' }}</td><td>{% if c.is_restore_test %}実施 {{ c.restore_result or '' }}{% if c.restore_minutes %}（{{ c.restore_minutes }}分）{% endif %}{% endif %}</td><td>{{ c.note or '' }}</td></tr>
+{% else %}<tr><td colspan="7">この年度の記録なし</td></tr>{% endfor %}</table></div>
+{% endfor %}
+{% endblock %}
